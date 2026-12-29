@@ -57,16 +57,25 @@
  const idb=f=>new Promise((ok,nein)=>{const r=indexedDB.open('btb-kopie',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>nein(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('x','readwrite'),q=f(t.objectStore('x'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=()=>{d.close();nein(t.error)}}});
  function daten(){const o={};for(const k of Object.keys(localStorage))if(k.startsWith('btb-c-')&&k!=='btb-c-strom')try{o[k.slice(6)]={...JSON.parse(localStorage[k]).d}}catch{}
   try{for(const[p,e]of Object.entries(JSON.parse(localStorage['btb-post']||'{}'))){const[c,id]=p.split('/');o[c]??={};if(e.d)o[c][id]=e.d;else delete o[c][id]}}catch{}return o}
+ // Sicherung und Tabellen als {Dateiname:Inhalt}, null ohne Einträge
+ function dateien(){const d=daten(),o={};if(!Object.values(d).some(x=>Object.keys(x).length))return null;
+   o['Betriebstagebuch_Sicherung.json']=JSON.stringify(d,null,1);
+   for(const y of new Set(Object.keys(d.tage||{}).map(k=>k.slice(0,4))))if(window.eigen.tabelle)o[`Betriebstagebuch_${y}.csv`]=window.eigen.tabelle(y);
+   const F=[['gas','h1','Haube 1 (%)'],['gas','h2','Haube 2 (%)'],['kontrolle','fermenter','Fermenter (°C)'],['kontrolle','nachgaerer','Nachgärer (°C)'],['stunden','dosierer','Dosierer (h)'],['stunden','rw_fermenter','Rührwerk Fermenter (h)'],['stunden','rw_nachgaerer','Rührwerk Nachgärer (h)'],['stunden','rw_endlager','Rührwerk Endlager (h)']],Z={};
+   for(const[c,k]of F)for(const e of Object.values(d[c]||{})){const x=c==='gas'?e[k]:e.werte?.[k];if(Number.isFinite(x)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(e.zeit))(Z[e.zeit.slice(0,16)]??={})[k]=x}
+   o['Betriebstagebuch_Kontrolle.csv']='\ufeff'+[['Zeit',...F.map(f=>f[2])].join(';'),...Object.keys(Z).sort().map(z=>[z.slice(8,10)+'.'+z.slice(5,7)+'.'+z.slice(0,4)+' '+z.slice(11),...F.map(f=>String(Z[z][f[1]]??'').replace('.',','))].join(';'))].join('\r\n');
+   return o}
  async function lege(n,t){const w=await(await ordner.getFileHandle(n,{create:true})).createWritable();await w.write(t);await w.close()}
  async function kopiere(){
   if(!ordner)return zeigK();if(await ordner.queryPermission({mode:'readwrite'})!=='granted')return zeigK('erlauben');
-  const d=daten();if(!Object.values(d).some(x=>Object.keys(x).length))return zeigK('leer');
-  try{await lege('Betriebstagebuch_Sicherung.json',JSON.stringify(d,null,1));
-   for(const y of new Set(Object.keys(d.tage||{}).map(k=>k.slice(0,4))))if(window.eigen.tabelle)await lege(`Betriebstagebuch_${y}.csv`,window.eigen.tabelle(y));
-   const F=[['gas','h1','Haube 1 (%)'],['gas','h2','Haube 2 (%)'],['kontrolle','fermenter','Fermenter (°C)'],['kontrolle','nachgaerer','Nachgärer (°C)'],['stunden','dosierer','Dosierer (h)'],['stunden','rw_fermenter','Rührwerk Fermenter (h)'],['stunden','rw_nachgaerer','Rührwerk Nachgärer (h)'],['stunden','rw_endlager','Rührwerk Endlager (h)']],Z={};
-   for(const[c,k]of F)for(const e of Object.values(d[c]||{})){const x=c==='gas'?e[k]:e.werte?.[k];if(Number.isFinite(x)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(e.zeit))(Z[e.zeit.slice(0,16)]??={})[k]=x}
-   await lege('Betriebstagebuch_Kontrolle.csv','\ufeff'+[['Zeit',...F.map(f=>f[2])].join(';'),...Object.keys(Z).sort().map(z=>[z.slice(8,10)+'.'+z.slice(5,7)+'.'+z.slice(0,4)+' '+z.slice(11),...F.map(f=>String(Z[z][f[1]]??'').replace('.',','))].join(';'))].join('\r\n'));
+  const o=dateien();if(!o)return zeigK('leer');
+  try{for(const n in o)await lege(n,o[n]);
    zeigK('gut')}catch(x){zeigK(x?.name==='NotFoundError'?'weg':'fehler')}}
+ // Handy: kein Ordnerzugriff, aber Teilen an die OneDrive-App. Manche Browser teilen keine .json, darum .txt
+ const teilbar=()=>{try{return!!navigator.canShare?.({files:[new File(['x'],'x.csv',{type:'text/csv'})]})}catch{return false}};
+ async function teile(){const o=dateien();if(!o)return $('k-txt').textContent='Noch keine Einträge zum Senden.';
+  const files=Object.entries(o).map(([n,t])=>n.endsWith('.json')?new File([t],n.replace('.json','.txt'),{type:'text/plain'}):new File([t],n,{type:'text/csv'}));
+  try{await navigator.share({files});$('k-txt').textContent='Weitergegeben. Bitte in OneDrive kurz nachsehen, ob die Dateien da sind.'}catch(x){if(x?.name!=='AbortError')$('k-txt').textContent='Senden hat nicht geklappt. Bitte noch einmal versuchen.'}}
  const kopie=()=>kLauf=(kLauf||Promise.resolve()).then(kopiere).catch(()=>zeigK('fehler'));
  function kopieBald(){if(!ordner)return;clearTimeout(kUhr);kUhr=setTimeout(kopie,3000)}
  function zeigK(a){if(!kann)return;$('k-box').hidden=false;$('k-aus').hidden=!ordner;$('k-ok').textContent=!ordner?'Ordner wählen':a==='erlauben'?'Kopie wieder erlauben':'Jetzt kopieren';
@@ -90,6 +99,7 @@
   verbunden:()=>!!v,
   text:w=>v?(w?w+' auf diesem Gerät. ':'')+'GitHub nimmt den Schlüssel nicht mehr an. Bitte neu verbinden.':w?w+' auf diesem Gerät. Zum Abgleichen GitHub verbinden.':'Nur auf diesem Gerät. Zum Abgleichen GitHub verbinden.',
   start(an){
+   if(!kann&&teilbar()){$('k-box').hidden=false;$('k-txt').textContent='Öffnet das Teilen-Menü. Dort OneDrive wählen und den Ordner bestätigen.';$('k-ok').textContent='An OneDrive senden';$('k-ok').onclick=teile}
    if(kann){zeigK();idb(s=>s.get('ordner')).then(h=>{if(h){ordner=h;kopie()}}).catch(()=>{});
     $('k-ok').onclick=async()=>{try{if(!ordner){ordner=await showDirectoryPicker({id:'btb',mode:'readwrite',startIn:'documents'});await idb(s=>s.put(ordner,'ordner'))}else if(await ordner.requestPermission({mode:'readwrite'})!=='granted')return zeigK('erlauben');await kopie()}catch(x){if(x?.name!=='AbortError')zeigK('fehler')}};
     $('k-aus').onclick=()=>{ordner=null;idb(s=>s.delete('ordner')).catch(()=>{});zeigK()};
