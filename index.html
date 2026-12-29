@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self';connect-src 'self' https://api.github.com;manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#1f5123"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png"><meta name="apple-mobile-web-app-title" content="Tagebuch">
 <style>@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(fonts/b400.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/b500.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/b600.woff2) format('woff2')}@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-display:swap;src:url(fonts/s600.woff2) format('woff2')}@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-display:swap;src:url(fonts/s700.woff2) format('woff2')}
-#verb{border:0;border-radius:10px;padding:20px;width:min(480px,calc(100vw - 24px));color:var(--ink);background:var(--bg)}#verb::backdrop{background:#0009}#verb form{display:grid;gap:14px}#verb h2{margin:0}#verb p,#verb ol{margin:0}#verb ol{padding-left:22px}#verb input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}#v-st:empty{display:none}#verb .akt{display:flex;flex-wrap:wrap;gap:8px}</style>
+#verb{border:0;border-radius:10px;padding:20px;width:min(480px,calc(100vw - 24px));color:var(--ink);background:var(--bg)}#verb::backdrop{background:#0009}#verb form{display:grid;gap:14px}#verb h2{margin:0}#verb p,#verb ol{margin:0}#verb ol{padding-left:22px}#verb input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}#v-st:empty{display:none}#k-box:not([hidden]){display:grid;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}#verb .akt{display:flex;flex-wrap:wrap;gap:8px}</style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#14180f);--ink:light-dark(#1b2114,#f1f3ea);--dim:light-dark(#5b6350,#a9b19c);--line:light-dark(#d9ddd0,#363d2c);--soft:light-dark(#f1f3ea,#20261a);--mist:light-dark(#6b4226,#8a5a38);--gras:light-dark(#2f7d32,#3b8a3e);--mais:light-dark(#f5c211,#f0bd12);--andere:light-dark(#2d5f80,#3d7397);--h1:light-dark(#c4560f,#d9651f);--h2:light-dark(#2a78c4,#3f8bd6);--err:light-dark(#b3261e,#ff9a90);--btn:light-dark(#1b2114,#f1f3ea);--btnt:light-dark(#fff,#14180f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -129,7 +129,7 @@ tr.notiz td{text-align:left;font-weight:400;white-space:pre-wrap;overflow-wrap:a
 <div id="s-kontrolle"><div id="k-temp"></div><div id="k-std"></div></div></div><section id="s-wartung" class="w spaeter" hidden>Wartung kommt später dran.</section><div id="sync"><div class="w"><span id="synct" role="status"></span><button id="syncb">Abgleichen</button><button id="syncv" hidden>GitHub</button><div id="syncw"></div></div></div></main><dialog id="verb"><form id="v-form" autocomplete="off"><h2>Mit GitHub verbinden</h2>
 <ol><li><a id="v-neu" target="_blank" rel="noopener">Schlüssel bei GitHub erstellen</a></li><li>Dort bei „Repository access“ die Einstellung „Only select repositories“ und nur den Datenspeicher wählen.</li><li>Den Schlüssel kopieren und hier einfügen.</li></ol>
 <label>Datenspeicher<input id="v-sp" placeholder="name/speicher" autocapitalize="off" spellcheck="false"></label><label>Schlüssel<input id="v-key" type="password" autocomplete="off"></label>
-<p id="v-st" role="status"></p><div class="akt"><button class="go" id="v-ok">Verbinden</button><button type="button" id="v-zu">Schließen</button><button type="button" id="v-weg" hidden>Trennen</button></div></form></dialog>
+<p id="v-st" role="status"></p><div class="akt"><button class="go" id="v-ok">Verbinden</button><button type="button" id="v-zu">Schließen</button><button type="button" id="v-weg" hidden>Trennen</button></div></form><div id="k-box" hidden><h2>Kopie in OneDrive</h2><p id="k-txt" role="status"></p><div class="akt"><button type="button" id="k-ok">Ordner wählen</button><button type="button" id="k-aus" hidden>Kopie beenden</button></div></div></dialog>
 <script>window.EIGEN_SPEICHER="Biogogglgasler/betriebstagebuch-daten"</script><script src="plattform.js"></script>
 <script>
 {
@@ -594,11 +594,13 @@ function start(d){
  use('db').then(x=>{
   if(!da){db=x&&Off.ok?Off.db:x;tot=!x;if(x)alle();else{zeig();G.zu();K.zu();B.zu();preise=[];strom()}}
   if(Off.ok)Off.verbinde(x)});
- use('downloads').then(dl=>{if(!dl)return;$('csv').hidden=false;$('csv').onclick=async()=>{
-  const q=s=>`"${(/^[=+\-@\t]/.test(s)?"'":'')+s.replace(/"/g,'""')}"`,y=jahr(),t=J().t;
+ const tabelle=y=>{
+  const q=s=>`"${(/^[=+\-@\t]/.test(s)?"'":'')+s.replace(/"/g,'""')}"`,t=jahre[y]?.t||{};
   const zs=S.slice(0,3),A=[...new Set(Object.values(t).flatMap(e=>Object.keys(e.nam)))].sort((a,b)=>a.localeCompare(b,'de'));
   const z=Object.keys(t).filter(k=>t[k].n||t[k].notiz).sort().map(k=>{const e=t[k];return[k.split('-').reverse().join('.'),...zs.map(s=>ein(e[s])),...A.map(n=>ein(e.nam[n]??0)),ein(summe(e)),q(e.notiz)].join(';')});
-  try{await dl.save({filename:`Betriebstagebuch_${y}.csv`,data:'\ufeff'+[['Datum',...zs.map(k=>N[k]+' (t)'),...A.map(n=>q(n+' (t)')),'Summe (t)','Bemerkung'].join(';'),...z].join('\r\n')})}catch{}}});
+  return'\ufeff'+[['Datum',...zs.map(k=>N[k]+' (t)'),...A.map(n=>q(n+' (t)')),'Summe (t)','Bemerkung'].join(';'),...z].join('\r\n')};
+ if(window.eigen)eigen.tabelle=tabelle;
+ use('downloads').then(dl=>{if(!dl)return;$('csv').hidden=false;$('csv').onclick=async()=>{const y=jahr();try{await dl.save({filename:`Betriebstagebuch_${y}.csv`,data:tabelle(y)})}catch{}}});
 }
 const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
 }

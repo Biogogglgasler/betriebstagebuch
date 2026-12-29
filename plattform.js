@@ -35,13 +35,13 @@
   if(r.status===409||r.status===422){delete alt[n];throw fehl('neu')}
   if(r.status===403||r.status===404)throw fehl('nurlesen');
   if(!r.ok)throw fehl('unavailable');
-  const j=await r.json();alt[n]={sha:h?.sha??null,bis:Date.now()+60000};stand={...stand,[n]:{sha:j.content.sha,d:sort}}}
+  const j=await r.json();alt[n]={sha:h?.sha??null,bis:Date.now()+60000};stand={...stand,[n]:{sha:j.content.sha,d:sort}};kopieBald()}
  const reihe=f=>{const p=schreibt.then(f,f);schreibt=p.catch(()=>{});return p};
  const alle=c=>Object.entries(stand).filter(([n])=>c==='tage'?/^tage-\d{4}\.json$/.test(n):n===c+'.json').flatMap(([,x])=>Object.entries(x.d));
  function sicht(q){let a=alle(q.c).filter(([,e])=>q.w.every(([f,o,x])=>o==='>='?e[f]>=x:o==='<='?e[f]<=x:e[f]===x));
   if(q.o)a.sort((x,y)=>String(x[1][q.o[0]]).localeCompare(String(y[1][q.o[0]]))*(q.o[1]==='desc'?-1:1));if(q.l)a=a.slice(0,q.l);
   return{docs:a.map(([id,e])=>({id,data:()=>e})),metadata:{fromCache:false,hasPendingWrites:false}}}
- async function runde(){try{await frisch();for(const a of [...aboListe]){const s=sicht(a.q),j=JSON.stringify(s.docs.map(d=>[d.id,d.data()]));if(j!==a.j){a.j=j;a.next(s)}}}
+ async function runde(){try{await frisch();for(const a of [...aboListe]){const s=sicht(a.q),j=JSON.stringify(s.docs.map(d=>[d.id,d.data()]));if(j!==a.j){a.j=j;a.next(s);kopieBald()}}}
   catch(x){if(x.code==='revoked'){const l=aboListe;aboListe=[];for(const a of l)a.err?.(x)}}}
  const frage=q=>({where:(...w)=>frage({...q,w:[...q.w,w]}),orderBy:(...o)=>frage({...q,o}),limit:l=>frage({...q,l}),
   async get(){await frisch();return sicht(q)},
@@ -52,6 +52,26 @@
  setInterval(()=>{if(!document.hidden&&aboListe.length)runde()},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&aboListe.length)runde()});
  const $=i=>document.getElementById(i);
+ // Kopie in einem Ordner auf dem PC, zum Beispiel in OneDrive. Nur Browser mit Ordnerzugriff (Edge, Chrome am PC). Die Kopie wird nie eingelesen.
+ const kann='showDirectoryPicker'in window;let ordner=null,kUhr=null,kLauf=null;
+ const idb=f=>new Promise((ok,nein)=>{const r=indexedDB.open('btb-kopie',1);r.onupgradeneeded=()=>r.result.createObjectStore('x');r.onerror=()=>nein(r.error);r.onsuccess=()=>{const d=r.result,t=d.transaction('x','readwrite'),q=f(t.objectStore('x'));t.oncomplete=()=>{d.close();ok(q.result)};t.onerror=()=>{d.close();nein(t.error)}}});
+ function daten(){const o={};for(const k of Object.keys(localStorage))if(k.startsWith('btb-c-')&&k!=='btb-c-strom')try{o[k.slice(6)]={...JSON.parse(localStorage[k]).d}}catch{}
+  try{for(const[p,e]of Object.entries(JSON.parse(localStorage['btb-post']||'{}'))){const[c,id]=p.split('/');o[c]??={};if(e.d)o[c][id]=e.d;else delete o[c][id]}}catch{}return o}
+ async function lege(n,t){const w=await(await ordner.getFileHandle(n,{create:true})).createWritable();await w.write(t);await w.close()}
+ async function kopiere(){
+  if(!ordner)return zeigK();if(await ordner.queryPermission({mode:'readwrite'})!=='granted')return zeigK('erlauben');
+  const d=daten();if(!Object.values(d).some(x=>Object.keys(x).length))return zeigK('leer');
+  try{await lege('Betriebstagebuch_Sicherung.json',JSON.stringify(d,null,1));
+   for(const y of new Set(Object.keys(d.tage||{}).map(k=>k.slice(0,4))))if(window.eigen.tabelle)await lege(`Betriebstagebuch_${y}.csv`,window.eigen.tabelle(y));
+   const F=[['gas','h1','Haube 1 (%)'],['gas','h2','Haube 2 (%)'],['kontrolle','fermenter','Fermenter (°C)'],['kontrolle','nachgaerer','Nachgärer (°C)'],['stunden','dosierer','Dosierer (h)'],['stunden','rw_fermenter','Rührwerk Fermenter (h)'],['stunden','rw_nachgaerer','Rührwerk Nachgärer (h)'],['stunden','rw_endlager','Rührwerk Endlager (h)']],Z={};
+   for(const[c,k]of F)for(const e of Object.values(d[c]||{})){const x=c==='gas'?e[k]:e.werte?.[k];if(Number.isFinite(x)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(e.zeit))(Z[e.zeit.slice(0,16)]??={})[k]=x}
+   await lege('Betriebstagebuch_Kontrolle.csv','\ufeff'+[['Zeit',...F.map(f=>f[2])].join(';'),...Object.keys(Z).sort().map(z=>[z.slice(8,10)+'.'+z.slice(5,7)+'.'+z.slice(0,4)+' '+z.slice(11),...F.map(f=>String(Z[z][f[1]]??'').replace('.',','))].join(';'))].join('\r\n'));
+   zeigK('gut')}catch(x){zeigK(x?.name==='NotFoundError'?'weg':'fehler')}}
+ const kopie=()=>kLauf=(kLauf||Promise.resolve()).then(kopiere).catch(()=>zeigK('fehler'));
+ function kopieBald(){if(!ordner)return;clearTimeout(kUhr);kUhr=setTimeout(kopie,3000)}
+ function zeigK(a){if(!kann)return;$('k-box').hidden=false;$('k-aus').hidden=!ordner;$('k-ok').textContent=!ordner?'Ordner wählen':a==='erlauben'?'Kopie wieder erlauben':'Jetzt kopieren';
+  $('k-txt').textContent=!ordner?'Wähle einen Ordner in deinem OneDrive. Dort liegen dann immer eine Sicherung und Tabellen für Excel.':a==='erlauben'?`Der Browser möchte den Zugriff auf „${ordner.name}“ noch einmal bestätigt haben.`:a==='gut'?`Kopiert nach „${ordner.name}“ um ${new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr.`:a==='leer'?'Noch keine Einträge zum Kopieren.':a==='weg'?'Der Ordner ist nicht mehr da. Bitte neu wählen.':a==='fehler'?'Kopieren hat nicht geklappt. Ist eine der Dateien gerade in Excel offen?':`Ordner „${ordner.name}“`;
+  if(a==='erlauben'||a==='weg'||a==='fehler'){$('syncv').textContent='Kopie prüfen'}else $('syncv').textContent='GitHub'}
  // Verbindung prüfen und erst danach auf dem Gerät merken
  async function pruefe(vb){
   const r=await api(R(vb),{},vb);
@@ -70,6 +90,10 @@
   verbunden:()=>!!v,
   text:w=>v?(w?w+' auf diesem Gerät. ':'')+'GitHub nimmt den Schlüssel nicht mehr an. Bitte neu verbinden.':w?w+' auf diesem Gerät. Zum Abgleichen GitHub verbinden.':'Nur auf diesem Gerät. Zum Abgleichen GitHub verbinden.',
   start(an){
+   if(kann){zeigK();idb(s=>s.get('ordner')).then(h=>{if(h){ordner=h;kopie()}}).catch(()=>{});
+    $('k-ok').onclick=async()=>{try{if(!ordner){ordner=await showDirectoryPicker({id:'btb',mode:'readwrite',startIn:'documents'});await idb(s=>s.put(ordner,'ordner'))}else if(await ordner.requestPermission({mode:'readwrite'})!=='granted')return zeigK('erlauben');await kopie()}catch(x){if(x?.name!=='AbortError')zeigK('fehler')}};
+    $('k-aus').onclick=()=>{ordner=null;idb(s=>s.delete('ordner')).catch(()=>{});zeigK()};
+    addEventListener('storage',ev=>{if(ev.key?.startsWith('btb-c-'))kopieBald()})}
    $('v-sp').oninput=neuLink;$('v-zu').onclick=()=>$('verb').close();
    $('v-form').onsubmit=async ev=>{ev.preventDefault();const st=(t,e)=>{$('v-st').textContent=t;$('v-st').className=e?'err':''};
     const vb={speicher:$('v-sp').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/$/,''),schluessel:$('v-key').value.trim()};
