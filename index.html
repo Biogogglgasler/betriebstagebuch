@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Betriebstagebuch</title>
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;font-src 'self';connect-src 'self' https://api.github.com;manifest-src 'self';worker-src 'self';form-action 'none';base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><meta name="theme-color" content="#1f5123"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/192.png"><link rel="apple-touch-icon" href="icons/180.png"><meta name="apple-mobile-web-app-title" content="Tagebuch">
+<style>@font-face{font-family:'Barlow';font-weight:400;font-display:swap;src:url(fonts/b400.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:500;font-display:swap;src:url(fonts/b500.woff2) format('woff2')}@font-face{font-family:'Barlow';font-weight:600;font-display:swap;src:url(fonts/b600.woff2) format('woff2')}@font-face{font-family:'Barlow Semi Condensed';font-weight:600;font-display:swap;src:url(fonts/s600.woff2) format('woff2')}@font-face{font-family:'Barlow Semi Condensed';font-weight:700;font-display:swap;src:url(fonts/s700.woff2) format('woff2')}
+#verb{border:0;border-radius:10px;padding:20px;width:min(480px,calc(100vw - 24px));color:var(--ink);background:var(--bg)}#verb::backdrop{background:#0009}#verb form{display:grid;gap:14px}#verb h2{margin:0}#verb p,#verb ol{margin:0}#verb ol{padding-left:22px}#verb input{display:block;width:100%;min-height:48px;margin-top:4px;padding:8px 12px;border:1px solid var(--dim);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}#v-st:empty{display:none}#verb .akt{display:flex;flex-wrap:wrap;gap:8px}</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14180f);--ink:light-dark(#1b2114,#f1f3ea);--dim:light-dark(#5b6350,#a9b19c);--line:light-dark(#d9ddd0,#363d2c);--soft:light-dark(#f1f3ea,#20261a);--mist:light-dark(#6b4226,#8a5a38);--gras:light-dark(#2f7d32,#3b8a3e);--mais:light-dark(#f5c211,#f0bd12);--andere:light-dark(#2d5f80,#3d7397);--h1:light-dark(#c4560f,#d9651f);--h2:light-dark(#2a78c4,#3f8bd6);--err:light-dark(#b3261e,#ff9a90);--btn:light-dark(#1b2114,#f1f3ea);--btnt:light-dark(#fff,#14180f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1000px;margin:auto;padding:0 max(16px,3vw)}
+h1,h2,.big{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif}
+h1{font-size:32px;line-height:1.05;margin:24px 0 16px}h2{font-size:28px;line-height:1.1;margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header{background:#1f4d22;color:#fff;padding:20px 0}header h1{margin:0}header .w{display:flex;justify-content:space-between;align-items:center;gap:10px 16px}
+#kopfl{display:flex;align-items:center;gap:20px}#strom,#oben{flex:none;display:flex;align-items:center;gap:8px;white-space:nowrap}#strom b,#oben b{font:700 26px/1 "Barlow Semi Condensed",sans-serif}#strom small{font:500 14px/1 Barlow,sans-serif}#strom svg{width:22px;height:26px}#oben svg{width:40px;height:35px}
+#oben{background:none;border:0;color:#fff;padding:0;min-height:44px}#oben:focus-visible{outline-color:#fff}
+@media(max-width:640px){header{padding:12px 0}header .w{gap:8px}header h1{font-size:clamp(16px,4.9vw,30px)}#kopfl{gap:12px}#strom,#oben{gap:5px}#strom b,#oben b{font-size:21px}#strom small{font-size:13px}#strom svg{width:17px;height:20px}#oben svg{width:32px;height:28px}}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:2}nav .w{display:flex;gap:2px;padding-block:8px}
+nav button{flex:1 0 auto;border:0;min-height:48px;padding:8px 4px;font-weight:600}[aria-current=page],[aria-pressed=true]{background:var(--btn)!important;color:var(--btnt)!important;border-color:var(--btn)!important}
+.tag{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}
+.tag input{min-height:44px;border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--bg);font-weight:600}
+#wt{font-weight:600;margin-left:4px}
+.anz{background:#1b2114;color:#fff;padding-block:16px}.anz .k{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.anz label{font-weight:600;font-size:19px}
+.feld{display:flex;align-items:baseline;gap:12px;border-bottom:3px solid #fff}.feld input{flex:1;width:0;border:0;background:none;outline:0;text-align:right;font:700 68px/1.2 "Barlow Semi Condensed",sans-serif;padding:0;font-variant-numeric:tabular-nums}.feld:focus-within{border-color:#f5c211}
+.feld input::placeholder{color:#7d8570;opacity:1}.feld span{font-size:24px;font-weight:600}#diff{min-height:1.6em;margin:8px 0 0;font-size:19px;font-weight:600}
+.stoffe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.stoffe button{border:0;border-radius:0;min-height:140px;padding:8px 4px;color:#fff;font-size:26px;font-weight:700;font-family:"Barlow Semi Condensed",sans-serif}.stoffe small{display:block;font:500 15px/1.3 Barlow,sans-serif}
+.stoffe button:disabled{opacity:1}.stoffe .mist{background:var(--mist)}.stoffe .gras{background:var(--gras)}.stoffe .mais{background:var(--mais);color:#1b2114}.stoffe [data-s]:focus-visible{outline-offset:-6px;outline-color:currentColor}
+.start{padding-top:16px}.start button{min-height:64px;font-size:19px;width:100%}
+.stoffe svg{display:block;margin:0 auto 4px;width:72px;height:60px}.stoffe [aria-pressed=true]{background:var(--mist)!important;color:#fff!important;box-shadow:inset 0 0 0 5px currentColor}.stoffe .gras[aria-pressed=true]{background:var(--gras)!important}.stoffe .mais[aria-pressed=true]{background:var(--mais)!important;color:#1b2114!important}.stoffe .andere,.stoffe .andere[aria-pressed=true]{grid-column:1/-1;min-height:68px;background:var(--andere)!important;color:#fff!important;display:flex;align-items:center;justify-content:center;gap:12px}.stoffe .andere svg{width:42px;height:35px;margin:0}
+#nameb{padding-top:16px}#nameb label{font-weight:600}#name{display:block;width:100%;min-height:52px;margin:4px 0 10px;border:1px solid var(--dim);border-radius:6px;padding:8px 12px;background:var(--bg);font-size:18px}#namen{display:flex;flex-wrap:wrap;gap:8px}#namen button{overflow-wrap:anywhere}
+.sum small{display:block;color:var(--dim);font-size:15px;overflow-wrap:anywhere}
+.lad svg{width:34px;height:28px;vertical-align:-7px;margin-right:8px}
+.lad span{white-space:nowrap}.lad .akt{flex-wrap:nowrap}.lad .akt button{padding-inline:10px;font-size:15px}
+.lad{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.lad b{font-size:19px}.lad i{display:inline-block;width:12px;height:12px;margin-right:8px}.lad small{color:var(--dim);font-size:15px;grid-column:1}.lad .akt{grid-column:2;grid-row:1/3}
+.gas{background:#1b2114;color:#fff;padding-block:16px 24px}.gges{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-weight:600;font-size:19px}.gges b{font:700 60px/1.05 "Barlow Semi Condensed",sans-serif;white-space:nowrap}
+#hauben{display:block;width:100%;max-width:560px;margin:8px auto 0}
+.gein{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:560px;margin:auto}.gein label{font-weight:600;font-size:18px}.gein div{display:flex;align-items:baseline;gap:6px;border-bottom:3px solid #fff}.gein div:focus-within{border-color:#f5c211}.gein input{flex:1;width:0;border:0;outline:0;background:none;color:#fff;text-align:right;padding:0;font:700 48px/1.2 "Barlow Semi Condensed",sans-serif}.gein input::placeholder{color:#7d8570;opacity:1}.gein span{font-size:22px;font-weight:600}
+.gu{display:grid;gap:12px;padding-block:16px 40px}.gu .go{min-height:64px;font-size:19px}.gwahl{display:flex;flex-wrap:wrap;gap:8px}#g-zeit,#g-v1,#g-v2{display:block;width:100%;min-height:48px;border:1px solid var(--dim);border-radius:6px;padding:8px 12px;margin-top:4px;background:var(--bg)}#g-status{min-height:1.5em;color:var(--dim)}#g-status.err{color:var(--err);font-weight:500}
+#g-leg{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 0}#g-leg span{white-space:nowrap}#g-leg i{display:inline-block;width:18px;height:4px;vertical-align:4px;margin-right:6px}#g-leg b{font-variant-numeric:tabular-nums}#g-wann{color:var(--dim);margin:4px 0 8px;min-height:1.5em}
+#kurve{display:block;width:100%;height:260px;touch-action:pan-y;overflow:visible}#kurve text{fill:var(--dim);font:13px Barlow,sans-serif}#g-liste .lad .akt{grid-row:1/3}#s-gas .monat h2{margin-bottom:12px}#s-gas details{margin-top:24px}#s-gas summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}.zwei{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:600px){nav .w{padding-inline:4px}nav button{font-size:15px}}
+.kzeit{display:block;width:100%;min-height:48px;border:1px solid var(--dim);border-radius:6px;padding:8px 12px;margin-top:4px;background:var(--bg)}.kst{min-height:1.5em;color:var(--dim)}.kst.err{color:var(--err);font-weight:500}.gein svg{display:block;width:84px;height:72px;margin:0 0 6px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 0}.leg span{white-space:nowrap}.leg i{display:inline-block;width:18px;height:4px;vertical-align:4px;margin-right:6px}.leg b{font-variant-numeric:tabular-nums}.kwann{color:var(--dim);margin:4px 0 8px;min-height:1.5em}.kk{display:block;width:100%;height:260px;touch-action:pan-y}.kk text{fill:var(--dim);font:13px Barlow,sans-serif}#s-kontrolle h2{margin-bottom:12px}#s-kontrolle .lad .akt{grid-row:1/3}
+h3{font:700 21px/1.2 "Barlow Semi Condensed",Barlow,sans-serif;margin:24px 0 4px}
+body[data-seite=fuettern] :is(.monat,#g-form,#k-form,#b-form),body[data-seite=kontrolle] :is(.monat,#f-ein),body[data-seite=aus] .nurein{display:none}body[data-seite=aus] .monat{padding-block:28px 32px}body[data-seite=aus] .monat:not(.x)+.monat,#gasaus,#k-std .monat{border-top:1px solid var(--line)}
+nav button{display:flex;align-items:center;justify-content:center;gap:8px}nav svg{width:22px;height:22px;flex:none}
+.kach{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 24px}.kach label{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 10px;align-items:center;padding:8px 0;border-bottom:1px solid #3d4633;font-weight:600;font-size:15px;line-height:1.2}.kach svg{width:44px;height:38px;grid-row:1/4}.kach>label>span,.kach small,.kach div{grid-column:2}
+.kach div{display:flex;align-items:baseline;gap:4px;border-bottom:2px solid #8d967f}.kach div:focus-within{border-color:#f5c211}.kach input{flex:1;width:0;border:0;outline:0;background:none;color:#fff;text-align:right;padding:0;font:700 28px/36px "Barlow Semi Condensed",sans-serif}.kach input::placeholder{color:#8d967f;opacity:1}.kach div span{font-size:15px}.kach small{font-size:13px;font-weight:400;color:#c3cab6;min-height:1.2em}
+#s-tag .gas{padding-block:0}#s-tag form.nurein:first-child .gas{padding-top:8px}#k-std .gas{padding-bottom:12px!important}
+.gasb{background:#1b2114;color:#fff;padding:16px;border-radius:8px;margin-bottom:16px}.hn{display:flex;justify-content:space-around;gap:12px;max-width:560px;margin:4px auto 0;text-align:center;font-size:15px}.hn b{display:block;font-size:24px;line-height:1.2}
+.zz{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 12px;align-items:end}.zz label{font-size:13px;color:var(--dim);line-height:1.2}.zz input{min-height:52px;margin-top:2px;font-size:17px;color:var(--ink)}.gu .go{min-height:52px}
+#ld summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}#ld label{display:block;margin-top:16px}#ld>button{margin-top:8px}
+#g-form .kach,#k-form .kach{grid-template-columns:repeat(2,minmax(0,1fr))}#mt summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
+@media(max-width:760px){.kach{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}}
+.std{display:grid;gap:4px}.std label{display:grid;grid-template-columns:56px minmax(0,1fr) minmax(0,150px);gap:2px 12px;align-items:center;padding:10px 0;border-bottom:1px solid #3d4633;font-weight:600;font-size:18px;line-height:1.25}.std svg{width:56px;height:48px;grid-row:1/3}.std small{color:#c3cab6;font-size:14px;font-weight:400;grid-column:2}.std div{grid-column:3;grid-row:1/3;display:flex;align-items:baseline;gap:6px;border-bottom:3px solid #fff}.std div:focus-within{border-color:#f5c211}.std input{flex:1;width:0;border:0;outline:0;background:none;color:#fff;text-align:right;padding:0;font:700 32px/1.3 "Barlow Semi Condensed",sans-serif}
+.gein label small{display:block;font-weight:400;font-size:15px;color:#c3cab6}
+.spaeter{padding-block:32px;font-size:19px}
+.unten{display:grid;gap:12px;padding-block:16px 40px}
+textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--bg);resize:vertical}
+.akt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.go{background:var(--btn);color:var(--btnt);border-color:var(--btn);font-weight:600;padding-inline:28px}
+#status{min-height:1.5em;color:var(--dim)}#status.err,#netz{color:var(--err);font-weight:500}
+.monat{background:var(--soft);padding-block:32px 48px}
+.kopf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0 8px}
+.sum b{display:block;font-size:clamp(22px,4.5vw,36px);line-height:1.1}.sum i{display:inline-block;width:12px;height:12px;margin-right:6px}
+#tage{color:var(--dim);margin:0 0 20px}
+#chart{display:flex;gap:2px;height:180px;border-bottom:2px solid var(--ink)}
+#chart button{flex:1;min-height:0;height:100%;padding:0;border:0;border-radius:0;background:none;display:flex;flex-direction:column;justify-content:flex-end}
+#chart button.an{background:var(--line)}#chart span{display:block;width:100%}
+.mist i,span.mist{background:var(--mist)}.gras i,span.gras{background:var(--gras)}.mais i,span.mais{background:var(--mais)}.andere i,span.andere{background:var(--andere)}
+.achse{display:flex;justify-content:space-between;color:var(--dim);font-size:14px;margin-bottom:20px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line)}th{font-weight:600}
+th:first-child,td:first-child{text-align:left;padding-left:0}td:last-child{font-weight:600}
+td button{padding:4px 0;border:0;background:none;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;text-align:left}
+tr.leer td{color:var(--dim);font-weight:400}tr.an{background:var(--line)}
+tr.notiz td{text-align:left;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--dim)}tr.mitnotiz td{border-bottom:0}
+@media(max-width:600px){body{font-size:16px}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){nav button{flex-direction:column;gap:2px;font-size:14px!important;line-height:1.2;flex:1 1 0}nav .w{padding-block:6px!important}}
+/* Tagesübersicht */
+#tagd{margin:20px 0}#tagd h3{margin:0 0 4px}#tdl h4{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 12px;margin:14px 0 0;padding:8px 12px;background:var(--soft);font-size:17px}#tdl h4 span{font-weight:500}#tds:empty{display:none}
+/* Abgleich */
+#sync{border-top:1px solid var(--line);background:var(--bg)}#sync .w{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding-block:8px}#synct{flex:1 1 150px;font-size:15px;line-height:1.3;color:var(--dim)}#syncw{flex:1 0 100%}#syncw:empty{display:none}#syncw>div{display:grid;gap:8px;padding-bottom:8px}#syncw small{display:block;font-weight:400}#sync.offen{position:sticky;bottom:0;background:light-dark(#fff0b8,#453a10);z-index:3}#sync.offen #synct{color:var(--ink);font-weight:500}
+/* kompakte Eingabe */
+.eis b{font-size:19px}.eis .w{flex-wrap:nowrap!important}.eis.offen{background:light-dark(#fbe3d2,#4a2a16)}#eisf{color:var(--err,#b3261e);padding-block:0 8px}#eisf:empty{display:none}
+.ab{background:var(--soft);border-top:1px solid var(--line)}.ab .w{display:flex;align-items:center;gap:8px;padding-block:8px}.ab svg{width:44px;height:38px;flex:none}.ab .w>div{flex:1;line-height:1.2}.ab span{display:block;font-size:15px}.ab b{font:700 24px/1.15 "Barlow Semi Condensed",sans-serif}.ab button{padding-inline:12px}@media(max-width:600px){.ab .w{flex-wrap:wrap}#neustart{flex:1 0 100%}}@media(min-width:601px){#neustart{width:auto;padding-inline:24px}}
+.tag{margin:10px 0!important}.anz{padding-block:10px!important}.anz .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:end}.anz .k{display:block!important}.anz label{font-size:17px;line-height:1.2;display:block}#diff{font-size:15px!important;margin:2px 0 0!important;line-height:1.3;color:#c3cab6;min-height:1.3em!important}.feld input{font-size:46px!important}.feld span{font-size:19px!important}
+.stoffe{grid-template-columns:repeat(4,minmax(0,1fr))!important}.stoffe button,.stoffe .andere,.stoffe .andere[aria-pressed=true]{display:block;grid-column:auto;min-height:96px;font-size:20px;line-height:1.1;padding:6px 2px}.stoffe svg,.stoffe .andere svg{width:48px;height:40px;margin:0 auto 2px}.stoffe small{font-size:14px!important}
+.start{padding-top:10px!important}.start button{min-height:52px!important}.unten{gap:4px!important;padding-block:6px 10px!important}.gu{gap:8px!important;padding-block:10px 24px!important}#status,.kst{font-size:15px}#netz:empty,#status:empty{display:none}
+</style></head><body>
+<header><div class="w"><div id="kopfl"><div id="strom" title="Day-Ahead-Preis Deutschland/Luxemburg, ohne Steuern und Umlagen. Quelle: Bundesnetzagentur | SMARD.de, über energy-charts.info"><svg viewBox="0 0 24 28" role="img" aria-label="Spotpreis Strom"><path d="M14 2L4 16h7l-2 10 11-15h-7z" fill="#f5c211" stroke="#f5c211" stroke-width="2" stroke-linejoin="round"/></svg><b>–</b></div><h1>Betriebstagebuch</h1></div><button id="oben" hidden aria-label="Gasfüllstand öffnen"></button></div></header>
+<nav aria-label="Bereiche"><div class="w"><button data-tab="fuettern"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8h10.500v12H12zM17.200 8v12M5 5.500h4V21H5zM7 5V2.500M9 17.500h3M5 9L1.500 12" stroke-width="1.7"/></svg>Füttern</button><button data-tab="kontrolle"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 2.500h6v3.500H9zM8.500 13.500l2.500 2.500 4.500-5"/></svg>Kontrolle</button><button data-tab="aus"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16h16M7 15l4-5 3 3 5-7"/></svg>Auswertung</button><button data-tab="wartung"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 6.500a4 4 0 0 1 5-3.500l-2.500 2.500 1.500 1.500L21 4.500a4 4 0 0 1-5.500 5L8 17a2 2 0 0 1-3-3l7.500-7.500"/></svg>Wartung</button></div></nav>
+<main><div id="s-tag"><div id="tagz" class="nurein"><div class="w">
+<div class="tag"><button id="zurueck" aria-label="Vorheriger Tag">‹</button><input type="date" id="datum" aria-label="Datum"><button id="vor" aria-label="Nächster Tag">›</button><button id="heute">Heute</button><span id="wt"></span></div></div></div>
+<div id="s-fuettern"><div id="f-ein" class="nurein"><div class="ab eis" id="eis" hidden><div class="w"><svg viewBox="0 0 56 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4h22l-3 7c8 7 11 15 11 23 0 7-3 10-9 10H18c-6 0-9-3-9-10 0-8 3-16 11-23zM20 11h16"/><text x="28" y="35" text-anchor="middle" fill="currentColor" stroke="none" font-size="17" font-weight="700">Fe</text></svg><div><b>Eisenpulver</b><span id="eist"></span></div><button type="button" id="eisb"></button></div><p id="eisf" class="w" role="status"></p></div><form id="form" novalidate><div class="ab" id="ab" hidden><div class="w"><svg viewBox="0 0 56 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><g fill="#2f9e62" stroke-width="2.2"><path d="M11 13L2 21v8l9-8zM18 35h7v6h-7zM11 9h7v35h-7zM25 14h29v28H25z"/></g><path d="M34.700 14v28M44.300 14v28" stroke-width="2"/><path d="M12.500 3h4v5h-4z" fill="currentColor" stroke-width="2.2"/></svg><div><span id="abl">Anfangsbestand</span><b id="abkg"></b></div><button type="button" id="abk">Ändern</button><button type="button" id="neustart" class="go">Neue Befüllung</button></div></div><div class="anz"><div class="w"><div class="k"><label for="stand" id="lab"></label><p id="diff"></p></div>
+<div class="feld"><input id="stand" inputmode="decimal" autocomplete="off" enterkeyhint="done"><span>kg</span></div></div></div>
+<div class="stoffe" id="stoffe"><button type="button" class="mist" data-s="mist"><svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 36c2-7 7-7 9-12 3-5 7-4 10-8 3 1 5 4 7 7 4 1 6 4 8 7 4 1 6 3 7 6z" fill="currentColor" fill-opacity=".25"/><path d="M14 31l6-3M25 25l5 4M28 34l7-2M19 23l3-2M15 14c-3-3 3-5 0-9M24 11c-3-3 3-5 0-9M33 15c-3-3 3-5 0-9"/></svg>Mist<small></small></button><button type="button" class="gras" data-s="gras"><svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 37h40M24 37C23 24 24 12 29 3c2 12 1 24-1 34M18 37C18 24 14 14 7 8c0 12 3 22 7 29M33 37c0-11 3-19 10-25 0 10-2 18-6 25"/></svg>Gras<small></small></button><button type="button" class="mais" data-s="mais"><svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 2c6 4 8 11 8 18s-3 13-8 16c-5-3-8-9-8-16S18 6 24 2z" fill="currentColor" fill-opacity=".2"/><path d="M20.500 7.500v22M27.500 7.500v22M24 3v32M17 13h14M16 19h16M17 25h14M24 38C13 37 7 28 8 15c6 4 11 12 16 23zM24 38c11-1 17-10 16-23-6 4-11 12-16 23z"/></svg>Mais<small></small></button><button type="button" class="andere" data-s="andere"><svg viewBox="0 0 48 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14h38l-5 22H10zM24 19v12M18 25h12M12 14c1-6 6-9 12-9s11 3 12 9"/></svg>Andere<small></small></button></div>
+<div class="w" id="nameb" hidden><label for="name">Welcher Einsatzstoff?</label><input id="name" autocomplete="off" maxlength="60" enterkeyhint="next"><div id="namen"></div></div>
+<div class="w start" id="wahlb" hidden><button class="go"></button></div><div class="w start" id="startb"><button class="go">Anfangsbestand speichern</button></div></form>
+<div class="w unten"><div id="status" role="status"></div><div id="netz" role="status"></div>
+<button id="abbr" hidden>Korrektur abbrechen</button><details id="ld" open><summary id="lsum"></summary><div id="ladungen"></div>
+<label for="notiz">Bemerkung</label><textarea id="notiz" maxlength="2000"></textarea><button id="nsave" hidden>Bemerkung speichern</button></details></div></div>
+<section class="monat"><div class="w">
+<div class="kopf"><h2><span>Füttern</span> <span id="mname"></span></h2><div class="akt"><button id="mz" aria-label="Vorheriger Monat">‹</button><button id="mv" aria-label="Nächster Monat">›</button><button id="csv" hidden></button></div></div>
+<div class="sum" id="sum"></div><p id="tage"></p>
+<div id="chart"></div><div class="achse"><span id="a1"></span><span id="amax"></span><span id="a2"></span></div>
+<div id="tagd"><h3 id="tdt"></h3><div id="tdl"></div><p id="tds" role="status"></p></div>
+<details id="mt"><summary>Alle Tage</summary><table><thead><tr id="kopfz"></tr></thead><tbody id="liste"></tbody></table></details>
+</div></section></div>
+<div id="s-gas"><form id="g-form" class="nurein" novalidate><div class="gas"><div class="w kach"><label><svg viewBox="0 0 56 48" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><clipPath id="m1"><path d="M5 32A23 26 0 0 1 51 32Z"/></clipPath><rect id="q1" x="5" width="46" y="32" height="0" fill="#d9651f" stroke="none" clip-path="url(#m1)"/><path d="M5 32A23 26 0 0 1 51 32M5 32h46v13H5z"/></svg><span>Gashaube 1</span><div><input id="g-1" inputmode="decimal" autocomplete="off" placeholder="–"><span>%</span></div><small>Nachgärer</small></label><label><svg viewBox="0 0 56 48" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"><clipPath id="m2"><path d="M5 32A23 26 0 0 1 51 32Z"/></clipPath><rect id="q2" x="5" width="46" y="32" height="0" fill="#3f8bd6" stroke="none" clip-path="url(#m2)"/><path d="M5 32A23 26 0 0 1 51 32M5 32h46v13H5z"/></svg><span>Gashaube 2</span><div><input id="g-2" inputmode="decimal" autocomplete="off" placeholder="–"><span>%</span></div><small>Endlager</small></label></div></div>
+<div class="w gu"><label>Zeitpunkt<input id="g-zeit" class="kzeit" type="datetime-local"></label><button class="go" id="g-save">Änderung speichern</button><button type="button" id="g-abbr">Korrektur abbrechen</button><div id="g-status" class="kst" role="status"></div></div></form>
+<div class="monat" id="gasaus"><div class="w"><h2>Gasfüllstand</h2><div class="gasb"><div class="gges"><span>Gesamt</span><b id="g-ges">–</b></div><svg id="hauben" viewBox="0 0 560 170" aria-hidden="true"><defs><clipPath id="k1"><path d="M20 130A115 112 0 0 1 250 130Z"/></clipPath><clipPath id="k2"><path d="M310 130A115 112 0 0 1 540 130Z"/></clipPath></defs>
+<path d="M250 142h60" stroke="#8d967f" stroke-width="10"/><path d="M20 130A115 112 0 0 1 250 130ZM310 130A115 112 0 0 1 540 130Z" fill="#333b29"/>
+<rect id="r1" x="20" width="230" y="130" height="0" fill="#d9651f" clip-path="url(#k1)"/><rect id="r2" x="310" width="230" y="130" height="0" fill="#3f8bd6" clip-path="url(#k2)"/>
+<path d="M20 130A115 112 0 0 1 250 130M310 130A115 112 0 0 1 540 130" fill="none" stroke="#fff" stroke-width="3"/><path d="M16 130h238v32H16zM306 130h238v32H306z" fill="#5d6650"/><path d="M16 130h238v6H16zM306 130h238v6H306z" fill="#8d967f"/></svg><div class="hn"><span>Haube 1, Nachgärer <b id="n1"></b></span><span>Haube 2, Endlager <b id="n2"></b></span></div></div><div class="gwahl" id="g-wo" role="group" aria-label="Zeitraum"><button data-w="2">2 Wochen</button><button data-w="4">4 Wochen</button><button data-w="8">8 Wochen</button><button data-w="12">12 Wochen</button></div>
+<div id="g-leg"></div><p id="g-wann"></p><svg id="kurve" role="img" aria-label="Verlauf der Gasfüllstände, Werte stehen in der Liste darunter"></svg>
+<h3>Einträge</h3><div id="g-liste"></div><button id="g-mehr" hidden style="width:100%;margin-top:12px">Ältere anzeigen</button>
+</div></div></div>
+<div id="s-kontrolle"><div id="k-temp"></div><div id="k-std"></div></div></div><section id="s-wartung" class="w spaeter" hidden>Wartung kommt später dran.</section><div id="sync"><div class="w"><span id="synct" role="status"></span><button id="syncb">Abgleichen</button><button id="syncv" hidden>GitHub</button><div id="syncw"></div></div></div></main><dialog id="verb"><form id="v-form" autocomplete="off"><h2>Mit GitHub verbinden</h2>
+<ol><li><a id="v-neu" target="_blank" rel="noopener">Schlüssel bei GitHub erstellen</a></li><li>Dort bei „Repository access“ die Einstellung „Only select repositories“ und nur den Datenspeicher wählen.</li><li>Den Schlüssel kopieren und hier einfügen.</li></ol>
+<label>Datenspeicher<input id="v-sp" placeholder="name/speicher" autocapitalize="off" spellcheck="false"></label><label>Schlüssel<input id="v-key" type="password" autocomplete="off"></label>
+<p id="v-st" role="status"></p><div class="akt"><button class="go" id="v-ok">Verbinden</button><button type="button" id="v-zu">Schließen</button><button type="button" id="v-weg" hidden>Trennen</button></div></form></dialog>
+<script>window.EIGEN_SPEICHER="Biogogglgasler/betriebstagebuch-daten"</script><script src="plattform.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),S=['mist','gras','mais','andere'],N={mist:'Mist',gras:'Gras',mais:'Mais',andere:'Andere'},bez=x=>x.art==='andere'?x.name||'Andere':N[x.art];
+const p2=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const D=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)},heute=()=>iso(new Date());
+const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const f=n=>n==null?'–':n.toLocaleString('de-DE',{maximumFractionDigits:3}),ein=n=>n==null?'':String(n).replace('.',',');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const rund=n=>Math.round(n*1000)/1000,summe=e=>rund(S.reduce((a,k)=>a+(e?.[k]||0),0));
+// Alles wird in kg gespeichert. "8.420" ist ein Tausenderpunkt. undefined = ungültig
+const zahl=s=>{s=s.trim().replace(/\s/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
+ if(!/^\d{1,7}(\.\d{1,3})?$/.test(s))return undefined;const k=rund(Number(s));return k<1e6?k:undefined};
+const g=kg=>f(kg)+' kg',roh=kg=>String(kg).replace('.',',');
+const ART=['start',...S];
+// Menge je Eintrag = Anzeige minus vorherige Anzeige
+const tagW=(st,notiz)=>{const e={st,notiz,mist:0,gras:0,mais:0,andere:0,nam:Object.create(null),n:0};st.forEach((x,i)=>{if(x.art!=='start'&&i){e[x.art]=rund(e[x.art]+(x.kg-st[i-1].kg)/1000);if(x.art==='andere'){const b=bez(x);e.nam[b]=rund((e.nam[b]||0)+(x.kg-st[i-1].kg)/1000)}e.n++}});return e};
+const pruef=st=>st.every((x,i)=>i?x.art==='start'||x.kg>st[i-1].kg:x.art==='start');
+let G,K,B,uhrz='',tab='fuettern',tag=heute(),folgt=true,entw={},db=null,tot=false,busy=false,korr=null,neu=false,wahl=null,del=null;
+const jahre={};
+const jahr=()=>tag.slice(0,4),J=(d=tag)=>jahre[d.slice(0,4)],gesp=d=>J(d)?.t[d];
+const LS='btb-entwurf';try{entw=JSON.parse(localStorage.getItem(LS))||{}}catch{}
+const merken=()=>{try{localStorage.setItem(LS,JSON.stringify(entw))}catch{}window.claude?.hot?.snapshot?.(()=>({tag,folgt,entw,tab,korr,neu,gas:G?.v,kon:K?.v,std:B?.v}))};
+const setz=(k,v)=>{const e={...entw[tag],[k]:v};if(v==null)delete e[k];if(Object.keys(e).length)entw[tag]=e;else delete entw[tag];merken()};
+const st=()=>gesp(tag)?.st||[];
+// Schon benutzte Namen, neueste zuerst
+const namen=()=>{const m=new Map;for(const y of Object.keys(jahre).sort().reverse())for(const d of Object.keys(jahre[y].t).sort().reverse())for(const x of[...jahre[y].t[d].st].reverse())if(x.art==='andere'&&!m.has(x.name.toLowerCase()))m.set(x.name.toLowerCase(),x.name);return[...m.values()]};
+const nam=()=>{const n=(entw[tag]?.name||'').trim().replace(/\s+/g,' ');return namen().find(x=>x.toLowerCase()===n.toLowerCase())||n};
+const wn=()=>wahl==='andere'?nam()||'Andere':N[wahl];
+const sag=(t,err)=>{$('tds').textContent=t;$('tds').className=err?'err':'';$('status').textContent=t;$('status').className=err?'err':''};
+function abo(y=jahr()){
+ if(!db||jahre[y])return;
+ const o=jahre[y]={t:{},frisch:false};
+ o.uhr=setTimeout(()=>{o.spaet=true;zeig()},10000);
+ db.collection('tage').where('datum','>=',y+'-01-01').where('datum','<=',y+'-12-31').onSnapshot(s=>{
+  const t={};for(const d of s.docs){const e=d.data();t[d.id]=tagW((Array.isArray(e.staende)?e.staende:[]).filter(x=>ART.includes(x?.art)&&Number.isFinite(x.kg)).map(x=>({art:x.art,kg:x.kg,zeit:String(x.zeit||''),...(x.art==='andere'?{name:String(x.name||'Andere')}:{})})),typeof e.notiz==='string'?e.notiz:'')}
+  o.t=t;if(!s.metadata.fromCache){o.frisch=true;o.spaet=false;clearTimeout(o.uhr)}zeig();
+ },()=>{clearTimeout(o.uhr);o.frisch=false;o.aus=true;zeig()});
+}
+// Eisenpulver: montags und donnerstags ein Sack, bleibt offen bis zum nächsten Termin
+let eisen={},eisenDa=false,eisenZu=false;const EISEN_AB='2026-12-31',faellig=d=>[1,4].includes(D(d).getDay());
+function eisZeig(){
+ const da=eisen[tag],soll=faellig(tag);let t=tag;while(!faellig(t))t=plus(t,-1);
+ let rest=!soll&&t>=EISEN_AB;for(let d=t;rest&&d<=tag;d=plus(d,1))if(eisen[d])rest=false;
+ $('eis').hidden=!eisenDa||!(da||soll||rest);$('eis').classList.toggle('offen',!da);
+ $('eist').textContent=da?`1 Sack drin${da.zeit?`, ${da.zeit} Uhr`:''}`:soll?(tag===heute()?'1 Sack, heute dran':'1 Sack, nicht abgehakt'):`1 Sack, offen seit ${D(t).toLocaleDateString('de-DE',{weekday:'long'})}`;
+ $('eisb').textContent=da?'Rückgängig':'Ist drin';$('eisb').classList.toggle('go',!da);$('eisb').disabled=eisenZu;
+}
+const eisenAbo=()=>db.collection('eisen').orderBy('datum','desc').limit(400).onSnapshot(s=>{eisen={};for(const d of s.docs)eisen[d.id]={zeit:String(d.data().zeit||'')};if(!s.metadata.fromCache)eisenDa=true;zeig()},()=>{eisenDa=false;zeig()});
+const lz=t=>g(rund(summe(t)*1000));
+const startModus=()=>korr!=null?st()[korr]?.art==='start':neu||!st().length;
+function diff(){
+ const l=st(),v=zahl($('stand').value),i=korr??l.length,vor=l[i-1];
+ $('diff').textContent=v===undefined?'Bitte nur die Zahl von der Anzeige eintippen.':startModus()||!vor?'':v==null?`Letzte Anzeige: ${g(vor.kg)}`:v>vor.kg?`Geladen: ${g(rund(v-vor.kg))}`:`Muss höher sein als die letzte Anzeige (${g(vor.kg)}).`;
+}
+function zeig(voll){
+ const h=heute(),o=J(),e=gesp(tag),l=st(),sm=startModus(),zu=busy||!o?.frisch;
+ $('datum').max=h;if(document.activeElement!==$('datum')||voll)$('datum').value=tag;
+ $('vor').disabled=tag>=h;$('heute').hidden=tag===h;$('wt').textContent=D(tag).toLocaleDateString('de-DE',{weekday:'long'});
+ if(voll||document.activeElement!==$('stand'))$('stand').value=entw[tag]?.stand??'';
+ if(voll||document.activeElement!==$('notiz'))$('notiz').value=entw[tag]?.notiz??e?.notiz??'';
+ $('lab').textContent=korr!=null?'Anzeige korrigieren':sm?'Anfangsbestand im Dosierer':wahl?`Anzeige nach ${wn()}`:'Anzeige nach dem Laden';
+ $('stoffe').hidden=sm;$('startb').hidden=!sm;$('wahlb').hidden=sm||!wahl;$('wahlb').firstChild.textContent=wahl?wn()+' speichern':'';$('nameb').hidden=sm||wahl!=='andere';if(voll||document.activeElement!==$('name'))$('name').value=entw[tag]?.name||'';
+ if(!$('nameb').hidden)$('namen').innerHTML=namen().slice(0,12).map(n=>`<button type="button" data-n="${esc(n)}" aria-pressed="${n===nam()}">${esc(n)}</button>`).join('');
+ $('wahlb').firstChild.disabled=zu;$('startb').querySelectorAll('button').forEach(b=>b.disabled=zu);
+ // In den Symbolen steht nur die laufende Befüllung, die Tagessumme steht über der Liste
+ const lb=tagW(l.slice(Math.max(0,l.findLastIndex(x=>x.art==='start'))),'');
+ for(const b of $('stoffe').children){b.disabled=zu;b.setAttribute('aria-pressed',wahl===b.dataset.s);b.lastChild.textContent=korr!=null?(l[korr]?.art===b.dataset.s?'bisher':''):e?g(rund(lb[b.dataset.s]*1000)):''}
+ $('abbr').hidden=korr==null&&!(neu&&l.length);$('abbr').textContent=korr!=null?'Korrektur abbrechen':'Abbrechen';
+ const ai=l.findLastIndex(x=>x.art==='start');$('ab').hidden=sm||korr!=null||ai<0;const bn=l.filter(x=>x.art==='start').length;$('abl').textContent='Anfangsbestand'+(bn>1?`, ${bn}. Befüllung`:'');$('abkg').textContent=ai<0?'':g(l[ai].kg);$('neustart').hidden=l.at(-1)?.art==='start';$('neustart').disabled=$('abk').disabled=zu;
+ $('nsave').hidden=entw[tag]?.notiz==null;$('nsave').disabled=zu;
+ $('lsum').textContent=l.length?`Diese Befüllung ${lz(lb)}${e.notiz?', mit Bemerkung':''}`:'Bemerkung';if(korr!=null&&voll)$('ld').open=true;
+ const zeile=(x,i)=>{const s=x.art==='start';return`<div class="lad ${x.art}"><b>${s?'Anfangsbestand':`${$('stoffe').querySelector('.'+x.art+' svg').outerHTML}${esc(bez(x))} <span>${g(rund(x.kg-(l[i-1]?.kg||0)))}</span>`}</b><small>Anzeige <span>${g(x.kg)}</span>${x.zeit?`, ${esc(x.zeit)} Uhr`:''}</small><div class="akt"><button data-k="${i}">Ändern</button>${s&&l[i+1]&&l[i+1].art!=='start'?'':`<button data-l="${i}">${del===i?'Wirklich?':'Löschen'}</button>`}</div></div>`},ab0=Math.max(0,ai);
+ $('ladungen').innerHTML=l.map(zeile).slice(ab0).reverse().join('');
+ // Auswertung: alle Befüllungen des gewählten Tags
+ $('tdt').textContent=D(tag).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'});
+ const ss=l.flatMap((x,i)=>x.art==='start'?[i]:[]);
+ $('tdl').innerHTML=(ss.length>1?`<p><b>${ss.length} Befüllungen, ${lz(e)}</b></p>`:'')+ss.map((a,n)=>{const z=ss[n+1]??l.length;return`<h4>${n+1}. Befüllung<span>${lz(tagW(l.slice(a,z),''))}</span></h4>`+l.map(zeile).slice(a,z).join('')}).join('')+(e?.notiz?`<p>Bemerkung: ${esc(e.notiz)}</p>`:'')||`<p>${o?.frisch?'Kein Eintrag an diesem Tag.':''}</p>`;
+ $('netz').textContent=tot||o?.aus?'Speichern ist hier gerade nicht möglich. Bitte bei Claude anmelden und die Seite neu öffnen.':o?.spaet?'Keine Verbindung zu den Daten. Deine Eingabe bleibt auf diesem Gerät erhalten.':'';
+ diff();eisZeig();monat(h);
+}
+function monat(h){
+ const ym=tag.slice(0,7),[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate(),o=J();
+ $('mname').textContent=D(tag).toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+ $('mv').disabled=ym>=h.slice(0,7);$('csv').textContent=`${y} als CSV`;$('csv').disabled=!o?.frisch||!Object.values(o.t).some(e=>e.n||e.notiz);
+ const T=Array.from({length:n},(_,i)=>{const d=`${ym}-${p2(i+1)}`;return{d,e:gesp(d)}}),da=T.filter(x=>x.e?.n),bis=T.filter(x=>x.d<=h).length;
+ const SM=S.filter(k=>k!=='andere'||da.some(x=>x.e.andere)),an=Object.create(null);for(const x of da)for(const k in x.e.nam)an[k]=rund((an[k]||0)+x.e.nam[k]);
+ $('kopfz').innerHTML='<th>Tag</th>'+SM.map(k=>`<th>${N[k]}</th>`).join('')+'<th>Summe t</th>';
+ const su=k=>rund(da.reduce((a,x)=>a+(x.e[k]||0),0));
+ $('sum').innerHTML=SM.map(k=>`<div class="${k}"><i></i>${N[k]}<b class="big">${f(su(k))} t</b>${k==='andere'?`<small>${Object.keys(an).sort((a,b)=>an[b]-an[a]).map(x=>`${esc(x)} ${f(an[x])} t`).join('<br>')}</small>`:''}</div>`).join('')+`<div>Gesamt<b class="big">${f(rund(da.reduce((a,x)=>a+summe(x.e),0)))} t</b></div>`;
+ $('tage').textContent=!o?.frisch&&!da.length?(tot||o?.aus||o?.spaet?'Einträge nicht geladen.':'Einträge werden geladen …'):`${da.length} von ${bis} Tagen eingetragen`;
+ const max=Math.max(0,...da.map(x=>summe(x.e)));
+ $('chart').innerHTML=T.map(({d,e})=>`<button data-d="${d}" tabindex="-1" ${d>h?'disabled':''} class="${d===tag?'an':''}" aria-label="${d.slice(8)}. ${e?.n?f(summe(e))+' t':'kein Eintrag'}" title="${d.slice(8)}.${d.slice(5,7)}. ${e?.n?f(summe(e))+' t':'kein Eintrag'}">${max&&e?.n?[...S].reverse().map(k=>`<span class="${k}" style="height:${(e[k]||0)/max*100}%"></span>`).join(''):''}</button>`).join('');
+ $('a1').textContent='1.';$('a2').textContent=n+'.';$('amax').textContent=max?`höchster Tag ${f(max)} t`:'';
+ const fok=document.activeElement?.closest?.('#liste')?document.activeElement.dataset.d:null;
+ $('liste').innerHTML=T.filter(x=>x.d<=h).reverse().map(({d,e})=>{
+  const tn=`<button data-d="${d}">${D(d).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</button>`,c=d===tag?' an':'';
+  if(!e?.n)return`<tr class="leer${c}"><td>${tn}</td><td colspan="${SM.length+1}">${e?.st.length?'nur Anfangsbestand':e?.notiz?esc(e.notiz):o?.frisch?'kein Eintrag':''}</td></tr>`;
+  return`<tr class="${e.notiz?'mitnotiz':''}${c}"><td>${tn}</td>${SM.map(k=>`<td>${f(e[k])}</td>`).join('')}<td>${f(summe(e))}</td></tr>`+(e.notiz?`<tr class="notiz${c}"><td colspan="${SM.length+2}">${esc(e.notiz)}</td></tr>`:'')}).join('');
+ if(fok)$('liste').querySelector(`[data-d="${fok}"]`)?.focus();
+}
+function geh(d){if(!/^\d{4}-\d\d-\d\d$/.test(d)||d<'2000')return;const h=heute();tag=d>h?h:d;folgt=tag===h;korr=del=wahl=null;neu=false;sag('');$('eisf').textContent='';uhrz='';merken();abo();zeig(true);for(const m of[G,K,B])m?.zeig()}
+// Zeitpunkt für Gas, Temperaturen und Stunden: heute = jetzt, an anderen Tagen 12 Uhr, außer es ist eine Uhrzeit eingetragen
+const istjetzt=()=>tag===heute()&&!uhrz,zpunkt=()=>istjetzt()?jetzt():tag+'T'+(uhrz||'12:00');
+// Seite bleibt oft über Nacht offen: dann auf den neuen Tag springen
+const mitgehen=()=>{if(folgt&&tag!==heute()&&!busy){geh(heute());sag('Neuer Tag, bitte die Anzeige prüfen.');return true}return false};
+const ftext=x=>x?.code==='quota_exceeded'?'Der Speicher ist voll. Es wurde nichts gespeichert.':x?.code==='nurlesen'?'GitHub lehnt das Speichern ab. Darf der Schlüssel schreiben?':x?.code==='beschaedigt'?'Eine Datei im GitHub-Speicher ist beschädigt. Es wurde nichts überschrieben.':x?.code==='invalid_argument'?'Speichern abgelehnt. Vielleicht darfst du hier nur lesen.':'Speichern hat nicht geklappt. Bitte noch einmal versuchen.',fehler=x=>sag(ftext(x),true);
+async function tun(fn,ok){if(busy)return;busy=true;zeig();try{await fn();busy=false;ok()}catch(x){busy=false;fehler(x)}zeig()}
+async function sichern(staende,notiz,ok){
+ const d=tag,o=J();if(busy||!o?.frisch)return;
+ await tun(()=>staende.length||notiz?db.doc('tage/'+d).set({datum:d,staende,notiz}):db.doc('tage/'+d).delete(),()=>{if(staende.length||notiz)o.t[d]=tagW(staende,notiz);else delete o.t[d];ok()});
+}
+const uhr=()=>{const d=new Date();return tag===heute()?p2(d.getHours())+':'+p2(d.getMinutes()):''};
+function eintrag(art,v){
+ if(busy||mitgehen())return;
+ if(v==null){sag(v===undefined?'Bitte nur die Zahl von der Anzeige eintippen.':'Bitte zuerst die Anzeige eintippen.',true);$('stand').focus();return}
+ let name;if(art==='andere'){name=nam();if(!name){wahl='andere';zeig();sag('Bitte den Namen des Einsatzstoffs eintragen.',true);$('name').focus();return}const t=S.find(k=>k!=='andere'&&N[k].toLowerCase()===name.toLowerCase());if(t)art=t}
+ const l=st().slice(),k=korr,neux={art,kg:v,...(art==='andere'?{name}:{})};
+ if(k!=null){if(!l[k])return;l[k]={...neux,zeit:l[k].zeit}}else l.push({...neux,zeit:uhr()});
+ if(!pruef(l))return sag(k!=null?'Das passt nicht zu den Anzeigen davor und danach. Die Anzeige muss jedes Mal steigen.':'Die Anzeige muss höher sein als vorher. Ist sie inzwischen gefallen, tippe oben auf „Neue Befüllung“.',true);
+ sichern(l,gesp(tag)?.notiz||'',()=>{const i=k??l.length-1;korr=wahl=null;neu=false;del=null;setz('stand',null);setz('name',null);$('stand').value='';sag(art==='start'?`Anfangsbestand ${g(v)} gespeichert.`:`${g(rund(v-l[i-1].kg))} ${bez(neux)} gespeichert.`)});
+}
+$('form').addEventListener('submit',ev=>{ev.preventDefault();if(startModus())eintrag('start',zahl($('stand').value));else if(wahl)eintrag(wahl,zahl($('stand').value));else sag('Jetzt den Einsatzstoff antippen.')});
+$('stoffe').onclick=ev=>{const b=ev.target.closest('[data-s]');if(!b)return;const v=zahl($('stand').value);if(b.dataset.s==='andere'){wahl=wahl==='andere'?null:'andere';sag('');zeig();if(wahl&&!nam()&&!namen().length)$('name').focus()}else if(v===null){wahl=wahl===b.dataset.s?null:b.dataset.s;sag('');zeig();$('stand').focus()}else eintrag(b.dataset.s,v)};
+$('name').oninput=()=>{setz('name',$('name').value||null);sag('');zeig()};
+$('name').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('stand').value?eintrag('andere',zahl($('stand').value)):$('stand').focus()}};
+$('namen').onclick=ev=>{const b=ev.target.closest('[data-n]');if(!b)return;setz('name',b.dataset.n);$('name').value=b.dataset.n;sag('');zeig();if(!$('stand').value)$('stand').focus()};
+$('stand').oninput=()=>{setz('stand',$('stand').value||null);sag('');diff()};
+const korrLad=i=>{const l=st();korr=i;wahl=l[korr].art==='andere'?'andere':null;neu=false;del=null;setz('name',l[korr].name||null);setz('stand',roh(l[korr].kg));sag(l[korr].art==='start'||wahl?'':'Ändern, dann den Einsatzstoff antippen.');zeig(true);$('stand').focus();scrollTo(0,0)};
+$('abk').onclick=()=>korrLad(st().findLastIndex(x=>x.art==='start'));
+$('neustart').onclick=()=>{neu=true;wahl=null;merken();sag('');zeig();$('stand').focus()};
+$('abbr').onclick=()=>{korr=wahl=null;setz('name',null);neu=false;setz('stand',null);sag('');zeig(true)};
+$('ladungen').onclick=$('tdl').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const l=st();
+ if(b.dataset.k){if(tab!=='fuettern')reiter('fuettern');korrLad(+b.dataset.k)}
+ else{const i=+b.dataset.l;if(del!==i){del=i;return zeig()}const n=l.filter((_,j)=>j!==i);
+  if(!pruef(n)){del=null;sag('Bitte zuerst die Einträge danach löschen.',true);return zeig()}
+  sichern(n,gesp(tag)?.notiz||'',()=>{del=korr=null;const x=n[i];sag(x&&x.art!=='start'?`Gelöscht. ${bez(x)} danach zählt jetzt ${g(rund(x.kg-n[i-1].kg))}.`:'Gelöscht.')})}};
+$('notiz').oninput=()=>{const v=$('notiz').value;setz('notiz',v===(gesp(tag)?.notiz||'')?null:v);zeig()};
+$('nsave').onclick=()=>{const d=tag,v=$('notiz').value.trim();sichern(st(),v,()=>{if(tag===d){setz('notiz',null);$('notiz').value=v}sag('Bemerkung gespeichert.')})};
+$('eisb').onclick=async()=>{
+ if(eisenZu||mitgehen())return;const d=tag,da=eisen[d],z=uhr();eisenZu=true;$('eisf').textContent='';eisZeig();
+ try{await(da?db.doc('eisen/'+d).delete():db.doc('eisen/'+d).set({datum:d,zeit:z}));if(da)delete eisen[d];else eisen[d]={zeit:z}}catch(x){$('eisf').textContent=ftext(x)}
+ eisenZu=false;zeig()};
+$('datum').onchange=()=>geh($('datum').value);
+$('zurueck').onclick=()=>geh(plus(tag,-1));$('vor').onclick=()=>geh(plus(tag,1));$('heute').onclick=()=>geh(heute());
+$('mz').onclick=()=>geh(plus(tag.slice(0,7)+'-01',-1));
+$('mv').onclick=()=>{const[y,m]=tag.split('-').map(Number);geh(iso(new Date(y,m+1,0)))};
+$('chart').onclick=ev=>{const b=ev.target.closest('[data-d]');if(b){geh(b.dataset.d);$('tagd').scrollIntoView({block:'nearest'})}};
+$('liste').onclick=ev=>{const b=ev.target.closest('[data-d]');if(b){geh(b.dataset.d);$('tagd').scrollIntoView({block:'nearest'})}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!mitgehen())zeig();G.zeig();K.zeig();B.zeig();strom()}});
+
+function reiter(t){t=['kontrolle','aus','wartung'].includes(t)?t:'fuettern';tab=t;document.body.dataset.seite=t;seite();$('s-tag').hidden=t==='wartung';$('s-wartung').hidden=t!=='wartung';document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));merken();for(const m of[G,K,B])m.zeig()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{if(tab==='aus'&&b.dataset.tab!=='aus'&&tag!==heute()&&!busy)geh(heute());reiter(b.dataset.tab);scrollTo(0,0)});
+const jetzt=()=>{const d=new Date();return iso(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
+const ms=z=>{const[d,u]=z.split('T'),[h,m]=(u||'0:0').split(':').map(Number),x=D(d);x.setHours(h,m);return+x};
+const wann=z=>`${D(z.slice(0,10)).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'})}, ${z.slice(11,16)} Uhr`;
+// Gasfüllstand: eine Ablesung je Dokument, Werte gelten bis zur nächsten Ablesung
+G=(()=>{
+ const K='btb-gas',leer=()=>({id:null,a:null,b:null,zeit:''}),o={v:leer()};
+ let L=[],frisch=false,zu=false,aus=false,spaet=false,del=null,zahlL=5,wo=4,neuId=null,maus=null;
+ try{o.v={...o.v,...JSON.parse(localStorage.getItem(K))};wo=+localStorage.getItem('btb-wochen')||4}catch{}
+ const pz=s=>{s=String(s).trim().replace('%','').replace(',','.').trim();if(!s)return null;return/^\d{1,3}(\.\d{1,2})?$/.test(s)&&+s<=100?+s:undefined};
+ const ges=(a,b)=>(a+b)/2;
+ const pr=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1})+' %';
+ const sg=(t,e)=>{const x=o.v.id?$('g-status'):$('b-form').querySelector('.kst');x.textContent=t;x.classList.toggle('err',!!e)};
+ const halt=()=>{try{localStorage.setItem(K,JSON.stringify(o.v))}catch{}merken()};
+ // Letzte Ablesung vor dem gewählten Zeitpunkt; L ist absteigend sortiert
+ const basis=()=>{const v=o.v;if(v.id)return L.find(x=>x.id===v.id);return istjetzt()?L[0]:L.find(x=>x.zeit<=zpunkt())};
+ const feld=k=>o.v[k==='h1'?'a':'b']??(basis()?ein(basis()[k]):'');
+ o.zeig=voll=>{
+  const v=o.v;for(const[i,k]of[['g-1','h1'],['g-2','h2']])if(voll||document.activeElement!==$(i))$(i).value=feld(k);
+  const a=pz(feld('h1')),b=pz(feld('h2')),n0=L[0];
+  $('g-ges').textContent=n0?pr(ges(n0.h1,n0.h2)):'–';for(const[i,x]of[[1,a],[2,b]]){const h=26*(x||0)/100;$('q'+i).setAttribute('y',32-h);$('q'+i).setAttribute('height',h)}for(const i of[1,2])$('n'+i).textContent=n0?pr(n0['h'+i]):'–';
+  const n=L[0],gn=n&&ges(n.h1,n.h2);$('oben').hidden=false;$('oben').setAttribute('aria-label',`Gas gesamt ${n?pr(gn):'noch nicht eingetragen'}, Gasfüllstand öffnen`);
+  $('oben').innerHTML=`<svg viewBox="0 0 36 32" aria-hidden="true"><clipPath id="ko"><path d="M4 22A14 17 0 0 1 32 22Z"/></clipPath><rect x="4" width="28" y="${22-17*(gn||0)/100}" height="${17*(gn||0)/100}" fill="#fff" clip-path="url(#ko)"/><path d="M4 22A14 17 0 0 1 32 22" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M3 22h30v9H3z" fill="#9dbb9f"/></svg><b>${n?Math.round(gn)+' %':'–'}</b>`;
+  for(const[r,x]of[['r1',n0?.h1],['r2',n0?.h2]]){const h=112*(x||0)/100;$(r).setAttribute('y',130-h);$(r).setAttribute('height',h)}
+  $('g-zeit').max=jetzt();if(voll||document.activeElement!==$('g-zeit'))$('g-zeit').value=v.zeit;$('g-save').disabled=zu||!frisch;seite();
+  document.querySelectorAll('#g-wo button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.w===wo));
+  $('g-liste').innerHTML=L.slice(0,zahlL).map(x=>`<div class="lad"><b>Gesamt <span>${pr(ges(x.h1,x.h2))}</span></b><small>Haube 1 <span>${pr(x.h1)}</span>, Haube 2 <span>${pr(x.h2)}</span><br>${esc(wann(x.zeit))}</small><div class="akt"><button data-e="${esc(x.id)}">Ändern</button><button data-l="${esc(x.id)}">${del===x.id?'Wirklich?':'Löschen'}</button></div></div>`).join('')||`<p>${aus?'Einträge nicht geladen. Bitte bei Claude anmelden und die Seite neu öffnen.':frisch?'Noch keine Einträge.':spaet?'Keine Verbindung zu den Daten.':'Einträge werden geladen …'}</p>`;
+  $('g-mehr').hidden=L.length<=zahlL;
+  kurve();
+ };
+ function kurve(){
+  const el=$('kurve'),W=el.clientWidth,H=260,l=42,rr=8,t=8,u=26;if(!W)return;
+  const e=Date.now(),von=new Date(e);von.setDate(von.getDate()-7*wo);const s=+von,X=z=>l+(z-s)/(e-s)*(W-l-rr),Y=p=>t+(100-p)/100*(H-t-u);
+  const P=[...L].reverse().map(x=>({z:ms(x.zeit),h1:x.h1,h2:x.h2,g:ges(x.h1,x.h2)})),vor=P.filter(x=>x.z<=s).at(-1),R=[...(vor?[{...vor,z:s}]:[]),...P.filter(x=>x.z>s&&x.z<=e)];
+  let h='';for(const p of[0,25,50,75,100])h+=`<line x1="${l}" x2="${W-rr}" y1="${Y(p)}" y2="${Y(p)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(p)+4}" text-anchor="end">${p} %</text>`;
+  const n=Math.max(1,Math.ceil(wo*7/(Math.max(2,Math.floor((W-l)/64))))),st=[1,2,7,14,21,28].find(x=>x>=n)||28;
+  for(let i=0;;i+=st){const d=new Date(e);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);if(+d<s)break;const x=X(+d);if(x<l+16)break;h+=`<line x1="${x}" x2="${x}" y1="${Y(0)}" y2="${Y(0)+5}" stroke="var(--dim)"/><text x="${Math.min(x,W-22)}" y="${H-4}" text-anchor="middle">${p2(d.getDate())}.${p2(d.getMonth()+1)}.</text>`}
+  const linie=k=>R.map((x,i)=>(i?`H${X(x.z).toFixed(1)}V`:`M${X(x.z).toFixed(1)} `)+Y(x[k]).toFixed(1)).join('')+`H${X(e).toFixed(1)}`;
+  if(R.length)for(const[k,c,w]of[['h1','--h1',2],['h2','--h2',2],['g','--ink',4]])h+=`<path d="${linie(k)}" fill="none" stroke="var(${c})" stroke-width="${w}" stroke-linejoin="round"/>`;
+  else h+=`<text x="${(l+W)/2}" y="${H/2-10}" text-anchor="middle" style="font-size:16px">${frisch?'Die Kurve beginnt mit deinem ersten Eintrag.':''}</text>`;
+  const z=maus==null?e:Math.max(s,Math.min(e,s+(maus-l)/(W-l-rr)*(e-s))),q=R.filter(x=>x.z<=z).at(-1);
+  if(maus!=null&&q){h+=`<line x1="${X(z)}" x2="${X(z)}" y1="${t}" y2="${Y(0)}" stroke="var(--dim)"/>`;for(const[k,c]of[['h1','--h1'],['h2','--h2'],['g','--ink']])h+=`<circle cx="${X(z)}" cy="${Y(q[k])}" r="5" fill="var(${c})" stroke="var(--soft)" stroke-width="2"/>`}
+  el.innerHTML=h;
+  $('g-leg').innerHTML=[['Gesamt','--ink','g'],['Haube 1','--h1','h1'],['Haube 2','--h2','h2']].map(([m,c,k])=>`<span><i style="background:var(${c})"></i>${m} <b>${q?pr(q[k]):'–'}</b></span>`).join('');
+  $('g-wann').textContent=!q?'':maus==null?'Aktueller Stand':new Date(z).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr';
+ }
+ const ro=new ResizeObserver(kurve);ro.observe($('kurve'));
+ $('kurve').onpointermove=$('kurve').onpointerdown=ev=>{maus=ev.clientX-$('kurve').getBoundingClientRect().left;kurve()};$('kurve').onpointerleave=()=>{maus=null;kurve()};
+ const tu=async(fn,ok)=>{if(zu)return;zu=true;o.zeig();let g=false;try{await fn();zu=false;ok();g=true}catch(x){zu=false;sg(ftext(x),true)}o.zeig();return g};
+ const sort=()=>L.sort((x,y)=>(y.zeit+y.erfasst).localeCompare(x.zeit+x.erfasst));
+ for(const[i,k]of[['g-1','a'],['g-2','b']]){$(i).oninput=()=>{o.v[k]=$(i).value;halt();sg('');o.zeig()};$(i).onfocus=()=>$(i).select()}
+ $('g-zeit').oninput=()=>{o.v.zeit=$('g-zeit').value;halt();o.zeig()};
+ o.ab=()=>{o.v=leer();halt();o.zeig(true)};$('g-abbr').onclick=()=>{o.ab();sg('')};
+ $('g-form').onsubmit=ev=>{ev.preventDefault();if(!o.v.id)return B.speichern();const x=o.pruef();if(x.run)x.run().then(g=>{if(g)B.sg(x.text)})};
+ o.pruef=()=>{if(zu||!frisch)return{err:1};const v=o.v;if(!v.id&&v.a==null&&v.b==null)return{leer:1};const a=pz(feld('h1')),b=pz(feld('h2'));
+  if(!v.id&&a===null&&b===null){v.a=v.b=null;return{leer:1}}
+  for(const[x,i,m]of[[a,'g-1','Gashaube 1'],[b,'g-2','Gashaube 2']])if(x==null){sg(`${m}: Bitte einen Wert von 0 bis 100 % eintragen.`,true);$(i).focus();return{err:1}}
+  const zeit=v.id?v.zeit.slice(0,16):zpunkt();
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(zeit)||zeit>jetzt()){sg('Der Zeitpunkt fehlt oder liegt in der Zukunft.',true);return{err:1}}
+  const c=basis();if(!v.id&&c&&c.h1===a&&c.h2===b){v.a=v.b=null;halt();return{leer:1,gleich:1}}
+  const id=v.id||(neuId??=Date.now().toString(36)+Math.random().toString(36).slice(2,8)),e={zeit,h1:a,h2:b,erfasst:(v.id&&c?.erfasst)||new Date().toISOString()};
+  return{text:`Gas gesamt ${pr(ges(a,b))}`,run:()=>tu(()=>db.doc('gas/'+id).set(e),()=>{neuId=null;L=L.filter(x=>x.id!==id);L.push({...e,id});sort();o.v=leer();halt();document.activeElement?.blur?.();o.zeig(true)})}};
+ $('g-liste').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const{e,l}=b.dataset;
+  if(e){const x=L.find(y=>y.id===e);if(!x)return;o.v={id:e,a:ein(x.h1),b:ein(x.h2),zeit:x.zeit};del=null;halt();sg('Du änderst den Eintrag vom '+wann(x.zeit)+'.');o.zeig(true);korrektur(o)}
+  else if(del!==l){del=l;o.zeig()}else{del=null;tu(()=>db.doc('gas/'+l).delete(),()=>{L=L.filter(x=>x.id!==l);if(o.v.id===l){o.v=leer();halt()}o.zeig(true);sg('Eintrag gelöscht.')})}};
+ $('oben').onclick=()=>{reiter('aus');$('gasaus').scrollIntoView()};
+ $('g-mehr').onclick=()=>{zahlL+=20;o.zeig()};
+ $('g-wo').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;wo=+b.dataset.w;try{localStorage.setItem('btb-wochen',wo)}catch{}o.zeig()};
+ o.zu=()=>{aus=true;o.zeig()};
+ o.abo=()=>{const uz=setTimeout(()=>{spaet=true;o.zeig()},10000);
+  db.collection('gas').orderBy('zeit','desc').limit(1000).onSnapshot(s=>{
+   L=s.docs.map(d=>{const e=d.data();return{id:d.id,zeit:String(e.zeit||''),h1:e.h1,h2:e.h2,erfasst:String(e.erfasst||'')}}).filter(x=>/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x.zeit)&&Number.isFinite(x.h1)&&Number.isFinite(x.h2));sort();
+   if(!s.metadata.fromCache){frisch=true;spaet=false;clearTimeout(uz)}o.zeig()},()=>{clearTimeout(uz);frisch=false;aus=true;o.zeig()});};
+ return o})();
+// Kontrolle: kontrolle/<id> = {zeit, werte:{fermenter,nachgaerer}, erfasst}. Werte gelten bis zur nächsten Ablesung. Weitere Messwerte einfach in FE ergänzen.
+K=(()=>{
+ const tank=(d,b='M6 32h54v34H6z')=>`<svg viewBox="0 0 84 72" aria-hidden="true" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="${b}" fill="var(--c)" stroke="#fff"/><path d="${d}" stroke="#fff"/><path d="M72 14a5 5 0 0 1 10 0v32a9 9 0 1 1-10 0z" transform="translate(-3)" stroke="#fff"/><path d="M74 28v24" stroke="var(--c)" stroke-width="5"/></svg>`;
+ const FE=[{k:'fermenter',n:'Fermenter',c:'#d9651f',v:'--h1',s:tank('M11 12h42v5H11zM27 3h10v9H27zM32 17v40M22 34h20M20 54h24','M14 17h36v50H14z')},{k:'nachgaerer',n:'Nachgärer',c:'#3f8bd6',v:'--h2',s:tank('M6 32A28 24 0 0 1 60 32')}];
+ const LSK='btb-kontrolle',leer=()=>({id:null,w:{},zeit:''}),o={v:leer()},el=$('k-temp'),q=x=>el.querySelector(x);
+ el.innerHTML=`<form id="k-form" class="nurein" novalidate><div class="gas"><div class="w kach">${FE.map(x=>`<label style="--c:${x.c}">${x.s}<span>${x.n}</span><div><input id="k-${x.k}" inputmode="decimal" autocomplete="off" placeholder="–"><span>°C</span></div><small>Temperatur</small></label>`).join('')}</div></div>
+<div class="w gu"><label>Zeitpunkt<input id="k-zeit" class="kzeit" type="datetime-local"></label><button class="go">Änderung speichern</button><button type="button" class="kab">Korrektur abbrechen</button><div class="kst" role="status"></div></div></form>
+<div class="monat"><div class="w"><h2>Temperaturen</h2><div class="gwahl kwo" role="group" aria-label="Zeitraum">${[2,4,8,12].map(w=>`<button data-w="${w}">${w} Wochen</button>`).join('')}</div><div class="leg"></div><p class="kwann"></p><svg class="kk" role="img" aria-label="Temperaturverlauf, Werte stehen in der Liste darunter"></svg>
+<h3>Einträge</h3><div class="kli"></div><button class="kme" hidden style="width:100%;margin-top:12px">Ältere anzeigen</button></div></div>`;
+ let L=[],frisch=false,zu=false,aus=false,spaet=false,del=null,n=5,wo=4,neuId=null,maus=null;
+ try{o.v={...o.v,...JSON.parse(localStorage.getItem(LSK))};wo=+localStorage.getItem('btb-kwochen')||4}catch{}
+ const halt=()=>{try{localStorage.setItem(LSK,JSON.stringify(o.v))}catch{}merken()},sg=(t,e)=>{const x=o.v.id?q('.kst'):$('b-form').querySelector('.kst');x.textContent=t;x.classList.toggle('err',!!e)};
+ const pz=s=>{s=String(s).trim().replace(/°?\s*c$/i,'').replace(',','.').trim();if(!s)return null;return/^\d{1,2}(\.\d{1,2})?$/.test(s)?+s:undefined},pr=x=>x==null?'–':x.toLocaleString('de-DE',{maximumFractionDigits:2})+' °C';
+ const basis=()=>{const v=o.v;if(v.id)return L.find(x=>x.id===v.id);return istjetzt()?L[0]:L.find(x=>x.zeit<=zpunkt())},feld=k=>o.v.w[k]??ein(basis()?.w[k]);
+ o.zeig=voll=>{
+  const v=o.v;for(const{k}of FE)if(voll||document.activeElement!==$('k-'+k))$('k-'+k).value=feld(k);
+  $('k-zeit').max=jetzt();if(voll||document.activeElement!==$('k-zeit'))$('k-zeit').value=v.zeit;q('.go').disabled=zu||!frisch;
+  el.querySelectorAll('.kwo button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.w===wo));
+  q('.kli').innerHTML=L.slice(0,n).map(x=>`<div class="lad"><b>${FE.map(e=>`${e.n} <span>${pr(x.w[e.k])}</span>`).join('<br>')}</b><small>${esc(wann(x.zeit))}</small><div class="akt"><button data-e="${esc(x.id)}">Ändern</button><button data-l="${esc(x.id)}">${del===x.id?'Wirklich?':'Löschen'}</button></div></div>`).join('')||`<p>${aus?'Einträge nicht geladen. Bitte bei Claude anmelden und die Seite neu öffnen.':frisch?'Noch keine Einträge.':spaet?'Keine Verbindung zu den Daten.':'Einträge werden geladen …'}</p>`;
+  q('.kme').hidden=L.length<=n;seite();kurve();
+ };
+ function kurve(){
+  const sv=q('.kk'),W=sv.clientWidth,H=260,l=46,rr=8,t=8,u=26;if(!W)return;
+  const e=Date.now(),von=new Date(e);von.setDate(von.getDate()-7*wo);const s=+von,X=z=>l+(z-s)/(e-s)*(W-l-rr);
+  const P=[...L].reverse().map(x=>({z:ms(x.zeit),w:x.w})),vor=P.filter(x=>x.z<=s).at(-1),R=[...(vor?[{...vor,z:s}]:[]),...P.filter(x=>x.z>s&&x.z<=e)];
+  const A=R.flatMap(x=>FE.map(f=>x.w[f.k]).filter(y=>y!=null));let lo=A.length?Math.min(...A):35,hi=A.length?Math.max(...A):45;
+  const sp=[.5,1,2,5,10,20].find(x=>(hi-lo+2*x)/x<=6)||20;lo=Math.max(0,Math.floor(lo/sp-.4)*sp);hi=Math.ceil(hi/sp+.4)*sp;const Y=y=>t+(hi-y)/(hi-lo)*(H-t-u);
+  let h='';for(let y=lo;y<=hi+1e-9;y+=sp)h+=`<line x1="${l}" x2="${W-rr}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${l-6}" y="${Y(y)+4}" text-anchor="end">${f(rund(y))} °C</text>`;
+  const m=Math.ceil(wo*7/Math.max(2,Math.floor((W-l)/64))),st=[1,2,7,14,21,28].find(x=>x>=m)||28;
+  for(let i=0;;i+=st){const d=new Date(e);d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const x=X(+d);if(+d<s||x<l+16)break;h+=`<line x1="${x}" x2="${x}" y1="${H-u}" y2="${H-u+5}" stroke="var(--dim)"/><text x="${Math.min(x,W-22)}" y="${H-4}" text-anchor="middle">${p2(d.getDate())}.${p2(d.getMonth()+1)}.</text>`}
+  for(const{k,v}of FE){const Q=R.filter(x=>x.w[k]!=null);if(Q.length)h+=`<path d="${Q.map((x,i)=>(i?`H${X(x.z).toFixed(1)}V`:`M${X(x.z).toFixed(1)} `)+Y(x.w[k]).toFixed(1)).join('')}H${X(e).toFixed(1)}" fill="none" stroke="var(${v})" stroke-width="3" stroke-linejoin="round"/>`}
+  if(!R.length&&frisch)h+=`<rect x="${l+4}" y="${H/2-30}" width="${W-l-rr-8}" height="34" fill="var(--soft)"/><text x="${(l+W)/2}" y="${H/2-8}" text-anchor="middle" style="font-size:16px">Die Kurve beginnt mit deinem ersten Eintrag.</text>`;
+  const z=maus==null?e:Math.max(s,Math.min(e,s+(maus-l)/(W-l-rr)*(e-s))),c=R.filter(x=>x.z<=z).at(-1);
+  if(maus!=null&&c){h+=`<line x1="${X(z)}" x2="${X(z)}" y1="${t}" y2="${H-u}" stroke="var(--dim)"/>`;for(const{k,v}of FE)if(c.w[k]!=null)h+=`<circle cx="${X(z)}" cy="${Y(c.w[k])}" r="5" fill="var(${v})" stroke="var(--soft)" stroke-width="2"/>`}
+  sv.innerHTML=h;q('.leg').innerHTML=FE.map(x=>`<span><i style="background:var(${x.v})"></i>${x.n} <b>${pr(c?.w[x.k])}</b></span>`).join('');
+  q('.kwann').textContent=!c?'':maus==null?'Aktueller Stand':new Date(z).toLocaleString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' Uhr';
+ }
+ const ro=new ResizeObserver(kurve);ro.observe(q('.kk'));
+ q('.kk').onpointermove=q('.kk').onpointerdown=ev=>{maus=ev.clientX-q('.kk').getBoundingClientRect().left;kurve()};q('.kk').onpointerleave=()=>{maus=null;kurve()};
+ const tu=async(fn,ok)=>{if(zu)return;zu=true;o.zeig();let g=false;try{await fn();zu=false;ok();g=true}catch(x){zu=false;sg(ftext(x),true)}o.zeig();return g},sort=()=>L.sort((x,y)=>(y.zeit+y.erfasst).localeCompare(x.zeit+x.erfasst));
+ for(const{k}of FE){const i=$('k-'+k);i.oninput=()=>{o.v.w[k]=i.value;halt();sg('')};i.onfocus=()=>i.select()}
+ $('k-zeit').oninput=()=>{o.v.zeit=$('k-zeit').value;halt();o.zeig()};
+ o.ab=()=>{o.v=leer();halt();o.zeig(true)};q('.kab').onclick=()=>{o.ab();sg('')};q('.kme').onclick=()=>{n+=20;o.zeig()};
+ q('.kwo').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;wo=+b.dataset.w;try{localStorage.setItem('btb-kwochen',wo)}catch{}o.zeig()};
+ $('k-form').onsubmit=ev=>{ev.preventDefault();if(!o.v.id)return B.speichern();const x=o.pruef();if(x.run)x.run().then(g=>{if(g)B.sg(x.text)})};
+ // {err}: Meldung steht schon da, {leer}: nichts Neues, {run,text}: speichern
+ o.pruef=()=>{if(zu||!frisch)return{err:1};if(!o.v.id&&!Object.keys(o.v.w).length)return{leer:1};const v=o.v,w={};
+  for(const x of FE){const y=pz(feld(x.k));if(y===undefined){sg(`${x.n}: Bitte eine Temperatur eintragen, zum Beispiel 42,5.`,true);$('k-'+x.k).focus();return{err:1}}w[x.k]=y}
+  if(FE.every(x=>w[x.k]===null)){return{leer:1}}
+  const zeit=v.id?v.zeit.slice(0,16):zpunkt();
+  if(!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(zeit)||zeit>jetzt()){sg('Der Zeitpunkt fehlt oder liegt in der Zukunft.',true);return{err:1}}
+  const c=basis();if(!v.id&&c&&FE.every(x=>(c.w[x.k]??null)===w[x.k])){o.v.w={};halt();return{leer:1,gleich:1}}
+  const id=v.id||(neuId??=Date.now().toString(36)+Math.random().toString(36).slice(2,8)),e={zeit,werte:w,erfasst:(v.id&&c?.erfasst)||new Date().toISOString()};
+  return{text:FE.map(x=>`${x.n} ${pr(w[x.k])}`).join(', '),run:()=>tu(()=>db.doc('kontrolle/'+id).set(e),()=>{neuId=null;L=L.filter(x=>x.id!==id);L.push({id,zeit,w,erfasst:e.erfasst});sort();o.v=leer();halt();document.activeElement?.blur?.();o.zeig(true)})}};
+ q('.kli').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const{e,l}=b.dataset;
+  if(e){const x=L.find(y=>y.id===e);if(!x)return;o.v={id:e,w:Object.fromEntries(FE.map(y=>[y.k,ein(x.w[y.k])])),zeit:x.zeit};del=null;halt();sg('Du änderst den Eintrag vom '+wann(x.zeit)+'.');o.zeig(true);korrektur(o)}
+  else if(del!==l){del=l;o.zeig()}else{del=null;tu(()=>db.doc('kontrolle/'+l).delete(),()=>{L=L.filter(x=>x.id!==l);if(o.v.id===l){o.v=leer();halt()}o.zeig(true);sg('Eintrag gelöscht.')})}};
+ o.zu=()=>{aus=true;o.zeig()};
+ o.abo=()=>{const uz=setTimeout(()=>{spaet=true;o.zeig()},10000);
+  db.collection('kontrolle').orderBy('zeit','desc').limit(1000).onSnapshot(s=>{
+   L=s.docs.map(d=>{const e=d.data();return{id:d.id,zeit:String(e.zeit||''),erfasst:String(e.erfasst||''),w:Object.fromEntries(FE.map(x=>[x.k,Number.isFinite(e.werte?.[x.k])?e.werte[x.k]:null]))}}).filter(x=>/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x.zeit));sort();
+   if(!s.metadata.fromCache){frisch=true;spaet=false;clearTimeout(uz)}o.zeig()},()=>{clearTimeout(uz);frisch=false;aus=true;o.zeig()})};
+ return o})();
+// Alle drei Blöcke speichert die Leiste unter den Betriebsstunden; beim Korrigieren ist nur der betroffene Block mit eigener Leiste zu sehen
+const MO=()=>[[G,'g-form'],[K,'k-form'],[B,'b-form']],seite=()=>{if(!G||!K||!B)return;const ed=MO().find(([m])=>m.v.id);$('tagz').hidden=!!ed&&tab==='kontrolle';for(const[m,id]of MO()){$(id).hidden=!!ed&&ed[0]!==m;if(m!==B)$(id).querySelector('.gu').hidden=!ed}};
+const korrektur=o=>{for(const[m]of MO())if(m!==o&&m.v.id)m.ab();reiter('kontrolle');scrollTo(0,0)};
+// Betriebsstunden: stunden/<id> = {zeit, werte:{<gerät>: Zählerstand}, erfasst}. Nur abgelesene Zähler stehen im Eintrag.
+B=(()=>{
+ const bild=d=>`<svg viewBox="0 0 56 48" aria-hidden="true" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`,rw='<path d="M28 18v18M18 36c4-5 7 5 10 0s6-5 10 0"/>',haube='<path d="M7 18h42v26H7zM7 18A24 17 0 0 1 49 18"/>';
+ const GE=[{k:'dosierer',n:'Dosierer',s:bild('<g fill="#2f9e62" stroke-width="2.2"><path d="M11 13L2 21v8l9-8zM18 35h7v6h-7zM11 9h7v35h-7zM25 14h29v28H25z"/></g><path d="M34.700 14v28M44.300 14v28" stroke-width="2"/><path d="M12.500 3h4v5h-4z" fill="currentColor" stroke-width="2.2"/>')},{k:'rw_fermenter',n:'Rührwerk Fermenter',s:bild('<path d="M15 13h26v32H15zM12 9h32v4H12zM24 2h8v7h-8zM28 13v26M21 24h14M20 37h16"/>')},{k:'rw_nachgaerer',n:'Rührwerk Nachgärer',s:bild(haube+rw)},{k:'rw_endlager',n:'Rührwerk Endlager',s:bild(haube+rw)}];
+ const LSB='btb-stunden',leer=()=>({id:null,w:{},zeit:''}),o={v:leer()},el=$('k-std'),q=x=>el.querySelector(x);
+ el.innerHTML=`<form id="b-form" class="nurein" novalidate><div class="gas"><div class="w kach">${GE.map(x=>`<label>${x.s}<span>${x.n}</span><div><input id="b-${x.k}" inputmode="decimal" autocomplete="off" placeholder="–"><span>h</span></div><small id="bi-${x.k}"></small></label>`).join('')}</div></div>
+<div class="w gu"><label class="kzf" hidden>Zeitpunkt<input id="b-zeit" class="kzeit" type="datetime-local"></label>
+<div class="zz"><label id="uhrl"><span></span><input id="b-uhr" class="kzeit" type="time"></label><button class="go">Speichern</button></div><button type="button" class="kab" hidden>Korrektur abbrechen</button><div class="kst" role="status"></div></div></form>
+<div class="monat"><div class="w"><h2>Betriebsstunden</h2><div class="kli"></div><button class="kme" hidden style="width:100%;margin-top:12px">Ältere anzeigen</button></div></div>`;
+ let L=[],frisch=false,zu=false,aus=false,spaet=false,del=null,n=5,neuId=null,tausch='';
+ try{o.v={...o.v,...JSON.parse(localStorage.getItem(LSB))}}catch{}
+ const halt=()=>{try{localStorage.setItem(LSB,JSON.stringify(o.v))}catch{}merken()},sg=(t,e)=>{q('.kst').textContent=t;q('.kst').classList.toggle('err',!!e)};o.sg=t=>sg('Gespeichert: '+t+'.');
+ const h1=x=>x.toLocaleString('de-DE',{maximumFractionDigits:1})+' h',zp=()=>o.v.id?o.v.zeit.slice(0,16):zpunkt();
+ const vor=(k,z,id)=>L.find(x=>x.id!==id&&x.w[k]!=null&&x.zeit<=z),nachher=(k,z,id)=>L.filter(x=>x.id!==id&&x.w[k]!=null&&x.zeit>z).at(-1);
+ // Laufzeit seit der vorherigen Ablesung; null, wenn keine da ist oder der Zähler getauscht wurde
+ const lauf=(k,x)=>{const i=L.indexOf(x),p=L.slice(i+1).find(y=>y.w[k]!=null);if(!p||x.w[k]<p.w[k])return null;return{h:rund(x.w[k]-p.w[k]),t:(ms(x.zeit)-ms(p.zeit))/864e5}};
+ const hin=()=>{for(const{k}of GE){const v=vor(k,zp(),o.v.id),y=zahl(o.v.w[k]||'');$('bi-'+k).textContent=y===undefined?'Bitte nur eine Zahl':v?`zuletzt ${h1(v.w[k])}${y!=null?y>=v.w[k]?`, +${h1(rund(y-v.w[k]))}`:', jetzt niedriger':''}`:'noch kein Stand'}};
+ const tagk=z=>z.slice(8,10)+'.'+z.slice(5,7)+'.';
+ o.zeig=voll=>{
+  const v=o.v;for(const{k}of GE)if(voll||document.activeElement!==$('b-'+k))$('b-'+k).value=v.w[k]??'';hin();
+  q('.kzf').hidden=!v.id;$('b-zeit').max=jetzt();if(voll||document.activeElement!==$('b-zeit'))$('b-zeit').value=v.zeit;
+  $('uhrl').hidden=!!v.id;q('.zz').style.gridTemplateColumns=v.id?'minmax(0,1fr)':'';$('uhrl').firstChild.textContent=tag===heute()?'Uhrzeit, leer = jetzt':'Uhrzeit, leer = 12:00';if(document.activeElement!==$('b-uhr'))$('b-uhr').value=uhrz;
+  q('.go').disabled=zu||!frisch;q('.go').textContent=zu?'Speichert …':v.id?'Änderung speichern':'Speichern';q('.kab').hidden=!v.id;
+  q('.kli').innerHTML=L.slice(0,n).map(x=>`<div class="lad"><b>${GE.filter(e=>x.w[e.k]!=null).map(e=>{const d=lauf(e.k,x);return`<span style="display:block;white-space:normal">${e.n} <span>${h1(x.w[e.k])}</span></span>${d?`<small style="display:block;font-weight:400">+${h1(d.h)}${d.t>=.9?`, im Schnitt ${h1(d.h/d.t)} am Tag`:''}</small>`:''}`}).join('')}</b><small>${esc(wann(x.zeit))}</small><div class="akt"><button data-e="${esc(x.id)}">Ändern</button><button data-l="${esc(x.id)}">${del===x.id?'Wirklich?':'Löschen'}</button></div></div>`).join('')||`<p>${aus?'Einträge nicht geladen. Bitte bei Claude anmelden und die Seite neu öffnen.':frisch?'Noch keine Einträge.':spaet?'Keine Verbindung zu den Daten.':'Einträge werden geladen …'}</p>`;
+  q('.kme').hidden=L.length<=n;seite();
+ };
+ const tu=async(fn,ok)=>{if(zu)return;zu=true;o.zeig();let g=false;try{await fn();zu=false;ok();g=true}catch(x){zu=false;sg(ftext(x),true)}o.zeig();return g},sort=()=>L.sort((x,y)=>(y.zeit+y.erfasst).localeCompare(x.zeit+x.erfasst));
+ for(const{k}of GE)$('b-'+k).oninput=()=>{o.v.w[k]=$('b-'+k).value;tausch='';halt();sg('');hin()};
+ $('b-zeit').oninput=()=>{o.v.zeit=$('b-zeit').value;tausch='';halt();o.zeig()};
+ $('b-uhr').oninput=()=>{uhrz=$('b-uhr').value;tausch='';for(const[m]of MO())m.zeig()};
+ o.ab=()=>{o.v=leer();halt();o.zeig(true)};q('.kab').onclick=()=>{o.ab();sg('')};q('.kme').onclick=()=>{n+=20;o.zeig()};
+ q('form').onsubmit=ev=>{ev.preventDefault();o.speichern()};
+ o.speichern=async()=>{
+  if(o.v.id){const x=o.pruef();if(x.leer)sg('Bitte mindestens einen Zählerstand eintragen.',true);if(x.run&&await x.run())o.sg(x.text);return}
+  if(mitgehen())return sg('Neuer Tag. Bitte prüfen und noch einmal speichern.',true);
+  const X=[],T=[];
+  for(const[m]of MO()){const x=m.pruef();if(x.err)return;X.push(x)}
+  if(!X.some(x=>x.run)){for(const[m]of MO())m.zeig(true);return sg((X.some(x=>x.gleich)?'Alles unverändert, es wurde nichts gespeichert.':'Bitte mindestens einen Wert eintragen.'),true)}
+  for(const x of X)if(x.run){if(!await x.run()){if(T.length)sg(`Gespeichert: ${T.join(', ')}. Der Rest hat nicht geklappt, bitte noch einmal auf Speichern tippen.`,true);return}T.push(x.text)}
+  uhrz='';for(const[m]of MO())m.zeig(true);sg('Gespeichert: '+T.join(', ')+'.')};
+ o.pruef=()=>{if(zu||!frisch)return{err:1};const v=o.v,w={};
+  for(const x of GE){const y=zahl(v.w[x.k]||'');if(y===undefined){sg(`${x.n}: Bitte den Zählerstand in Stunden eintragen.`,true);$('b-'+x.k).focus();return{err:1}}if(y!=null)w[x.k]=y}
+  if(!Object.keys(w).length)return{leer:1};
+  if(v.id&&!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v.zeit)){sg('Bitte den Zeitpunkt auswählen.',true);$('b-zeit').focus();return{err:1}}
+  const zeit=zp();if(zeit>jetzt()){sg('Der Zeitpunkt liegt in der Zukunft.',true);return{err:1}}
+  if(!v.id)for(const k in w)if(vor(k,zeit)?.w[k]===w[k])delete w[k];
+  if(!Object.keys(w).length){o.v.w={};halt();return{leer:1,gleich:1}}
+  const f=GE.filter(({k})=>w[k]!=null&&(w[k]<(vor(k,zeit,v.id)?.w[k]??0)||w[k]>(nachher(k,zeit,v.id)?.w[k]??1e9))).map(x=>x.n).join(', ');
+  if(f&&tausch!==f){tausch=f;sg(`${f}: Der Stand passt nicht zu den anderen Ablesungen. Bitte prüfen. Wurde der Zähler getauscht, tippe noch einmal auf Speichern.`,true);return{err:1}}
+  const id=v.id||(neuId??=Date.now().toString(36)+Math.random().toString(36).slice(2,8)),e={zeit,werte:w,erfasst:(v.id&&L.find(x=>x.id===id)?.erfasst)||new Date().toISOString()};
+  return{text:GE.filter(x=>w[x.k]!=null).map(x=>`${x.n} ${h1(w[x.k])}`).join(', '),run:()=>tu(()=>db.doc('stunden/'+id).set(e),()=>{neuId=null;tausch='';L=L.filter(x=>x.id!==id);L.push({id,zeit,w,erfasst:e.erfasst});sort();o.v=leer();halt();document.activeElement?.blur?.();o.zeig(true)})}};
+ q('.kli').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const{e,l}=b.dataset;
+  if(e){const x=L.find(y=>y.id===e);if(!x)return;o.v={id:e,w:Object.fromEntries(Object.entries(x.w).map(([k,y])=>[k,ein(y)])),zeit:x.zeit};del=null;tausch='';halt();sg('Du änderst den Eintrag vom '+wann(x.zeit)+'.');o.zeig(true);korrektur(o)}
+  else if(del!==l){del=l;o.zeig()}else{del=null;tu(()=>db.doc('stunden/'+l).delete(),()=>{L=L.filter(x=>x.id!==l);if(o.v.id===l){o.v=leer();halt()}o.zeig(true);sg('Eintrag gelöscht.')})}};
+ o.zu=()=>{aus=true;o.zeig()};
+ o.abo=()=>{const uz=setTimeout(()=>{spaet=true;o.zeig()},10000);
+  db.collection('stunden').orderBy('zeit','desc').limit(1000).onSnapshot(s=>{
+   L=s.docs.map(d=>{const e=d.data();return{id:d.id,zeit:String(e.zeit||''),erfasst:String(e.erfasst||''),w:Object.fromEntries(GE.filter(x=>Number.isFinite(e.werte?.[x.k])).map(x=>[x.k,e.werte[x.k]]))}}).filter(x=>/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x.zeit));sort();
+   if(!s.metadata.fromCache){frisch=true;spaet=false;clearTimeout(uz)}o.zeig()},()=>{clearTimeout(uz);frisch=false;aus=true;o.zeig()})};
+ return o})();
+// Börsenstrompreis: strom/<Tag> = {datum, ab:[Unix-Sekunden], eur:[€/MWh]}; nur zeigen, wenn der Preis für jetzt vorliegt
+let preise=null;
+function strom(){
+ const el=$('strom'),n=Date.now()/1000;if(!preise)return;
+ let q=null;for(const e of preise)e.ab.forEach((a,i)=>{const bis=e.ab[i+1]??a+(i?a-e.ab[i-1]:3600);if(a<=n&&n<bis&&Number.isFinite(e.eur[i]))q={p:e.eur[i]/10,bis}});
+ const b=el.querySelector('b');
+ if(!q){b.textContent='–';return}
+ b.replaceChildren(q.p.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' ',Object.assign(document.createElement('small'),{textContent:"ct/kw"}));
+}
+const stromAbo=()=>db.collection('strom').orderBy('datum','desc').limit(3).onSnapshot(s=>{preise=s.docs.map(d=>d.data()).filter(e=>Array.isArray(e.ab)&&Array.isArray(e.eur));strom()},()=>{preise??=[];strom()});
+// Ohne Internet: Off() hat dieselben Aufrufe wie db, speichert aber zuerst auf dem Gerät und gleicht dann ab.
+// btb-c-<Sammlung> = zuletzt bestätigter Stand vom Server {d:{id:Daten}, q:{Abfrage:1}}
+// btb-post = {Pfad:{d:Daten|null, b:Serverstand beim Ändern, n:Nummer, s:[schon Gesendetes], k?:{s:Serverstand}}}; k = zwei Geräte haben denselben Tag geändert
+const Off=(()=>{
+ const eigen=window.eigen; // nur in der eigenständigen Fassung (eigen/plattform.js)
+ let echt=null,zustand='start',laeuft=false,zeit=null,grund='';const abos=[],lebt=new Set;
+ const kan=x=>Array.isArray(x)?'['+x.map(kan).join()+']':x&&typeof x==='object'?'{'+Object.keys(x).sort().map(k=>JSON.stringify(k)+':'+kan(x[k])).join()+'}':JSON.stringify(x??null);
+ const lies=(k,l)=>{try{return JSON.parse(localStorage.getItem(k))||l}catch{return l}},schreib=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+ const ok=(()=>{try{localStorage.setItem('btb-x','1');localStorage.removeItem('btb-x');return true}catch{return false}})();
+ const post=()=>lies('btb-post',{}),lager=c=>lies('btb-c-'+c,{d:{},q:{}}),teile=p=>{const i=p.lastIndexOf('/');return[p.slice(0,i),p.slice(i+1)]};
+ zeit=lies('btb-abgleich',null);
+ const passt=(q,e)=>q.w.every(([f,o,v])=>o==='>='?e[f]>=v:o==='<='?e[f]<=v:e[f]===v);
+ function sicht(q){
+  const m={...lager(q.c).d};for(const[p,e]of Object.entries(post())){const[c,id]=teile(p);if(c===q.c){if(e.d)m[id]=e.d;else delete m[id]}}
+  let a=Object.entries(m).filter(([,e])=>passt(q,e));if(q.o)a.sort((x,y)=>String(x[1][q.o[0]]).localeCompare(String(y[1][q.o[0]]))*(q.o[1]==='desc'?-1:1));if(q.l)a=a.slice(0,q.l);
+  return{docs:a.map(([id,e])=>({id,data:()=>e})),metadata:{fromCache:!eigen&&!lager(q.c).q[q.key]}}}
+ const gib=c=>{for(const a of abos)if(!c||a.q.c===c){const s=sicht(a.q);if(!s.metadata.fromCache)a.next(s)}};
+ function bestaetigt(q,docs){
+  const l=lager(q.c),neu={};for(const[id,e]of Object.entries(l.d))if(q.w.length&&!passt(q,e))neu[id]=e;
+  for(const d of docs)neu[d.id]=d.data();l.d=neu;l.q[q.key]=1;
+  try{schreib('btb-c-'+q.c,l)}catch{return false}
+  zeit=Date.now();try{schreib('btb-abgleich',zeit)}catch{}return true}
+ function hoer(a){
+  let r=echt.collection(a.q.c);for(const w of a.q.w)r=r.where(...w);if(a.q.o)r=r.orderBy(...a.q.o);if(a.q.l)r=r.limit(a.q.l);a.an=true;
+  r.onSnapshot(s=>{
+   if(s.metadata?.fromCache){lebt.delete(a);if(!lager(a.q.c).q[a.q.key])a.next(s);return}
+   // Eigene, noch nicht bestätigte Schreibvorgänge gelten nicht als Serverstand
+   if(s.metadata?.hasPendingWrites)return;
+   lebt.add(a);if(zustand!=='abgemeldet')zustand='an';
+   if(bestaetigt(a.q,s.docs))a.next(sicht(a.q));else a.next(s);
+   zeigSync();sende()},
+  x=>{lebt.delete(a);a.an=false;if(x?.code==='revoked'||x?.code==='not_granted')zustand='abgemeldet';if(!eigen&&!lager(a.q.c).q[a.q.key])a.err?.(x);zeigSync()})}
+ const frage=q=>({where:(...w)=>frage({...q,w:[...q.w,w]}),orderBy:(...o)=>frage({...q,o}),limit:l=>frage({...q,l}),
+  onSnapshot(next,err){const a={q:{...q,key:kan([q.w,q.o,q.l])},next,err};abos.push(a);if(eigen||lager(q.c).q[a.q.key])queueMicrotask(()=>next(sicht(a.q)));if(echt)hoer(a);return()=>{}}});
+ async function merke(p,d){
+  const o=post(),[c,id]=teile(p),alt=o[p],b=alt?alt.b:lager(c).d[id]??null;
+  o[p]={d,b,n:(alt?.n||0)+1+Math.random(),s:alt?.s||[],...(alt?.k?{k:alt.k}:{})};
+  try{schreib('btb-post',o)}catch{throw{code:'quota_exceeded'}}
+  queueMicrotask(()=>{gib(c);zeigSync();sende()})}
+ const frist=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'unavailable'}),ms))]);
+ async function sende(){
+  if(laeuft||!echt||!Object.values(post()).some(e=>!e.k))return;laeuft=true;zeigSync();grund='';
+  try{for(const p of Object.keys(post())){
+   const e=post()[p];if(!e||e.k)continue;const[c,id]=teile(p),ref=echt.doc(p);
+   const g=await frist(ref.get(),15000);let srv;
+   if(g.metadata?.fromCache){if(![...lebt].some(a=>a.q.c===c))throw{code:'unavailable'};srv=lager(c).d[id]??null}else srv=g.exists?g.data():null;
+   let d=e.d;const js=kan(srv);
+   if(js!==kan(d)){
+    if(js!==kan(e.b)&&!e.s.includes(js)&&c==='tage'){
+     const f=(x,k)=>kan(x?.[k]??(k==='notiz'?'':[])),anders=(x,k)=>f(x,k)!==f(e.b,k),gl=k=>f(d,k)===f(srv,k);
+     if(['staende','notiz'].some(k=>!gl(k)&&anders(d,k)&&anders(srv,k))){const o=post();if(o[p]){o[p].k={s:srv};schreib('btb-post',o)}continue}
+     const w=k=>anders(d,k)?d?.[k]:srv?.[k];d={datum:id,staende:w('staende')||[],notiz:w('notiz')||''};if(!d.staende.length&&!d.notiz)d=null}
+    // Nummer vor dem Senden merken: kommt die Bestätigung nicht an, ist der eigene Stand beim nächsten Mal bekannt
+    const o=post();if(o[p]){o[p].s=[...o[p].s.slice(-4),kan(d)];schreib('btb-post',o)}
+    await frist(d?ref.set(d):ref.delete(),150000)}
+   const l=lager(c);if(d)l.d[id]=d;else delete l.d[id];schreib('btb-c-'+c,l);
+   const o=post();if(o[p]){if(o[p].n===e.n)delete o[p];else o[p].b=d;schreib('btb-post',o)}
+   zustand='an';zeit=Date.now();try{schreib('btb-abgleich',zeit)}catch{}gib(c)
+  }}catch(x){if(x?.code==='neu')setTimeout(sende,1500);else if(x?.code==='revoked'||x?.code==='not_granted')zustand='abgemeldet';else if(x?.code==='unavailable'||!x?.code)zustand='aus';else grund=ftext(x)}
+  laeuft=false;zeigSync();if(zustand==='an'&&!grund&&Object.values(post()).some(e=>!e.k))setTimeout(sende,300)}
+ async function abgleich(){
+  if(!echt)return zeigSync();
+  for(const a of abos)if(!a.an)hoer(a);
+  zustand=zustand==='abgemeldet'?zustand:'prueft';zeigSync();
+  try{for(const a of abos){let r=echt.collection(a.q.c);for(const w of a.q.w)r=r.where(...w);if(a.q.o)r=r.orderBy(...a.q.o);if(a.q.l)r=r.limit(a.q.l);const s=await frist(r.get(),15000);if(s.metadata?.fromCache)throw{code:'unavailable'};if(bestaetigt(a.q,s.docs))a.next(sicht(a.q))}zustand='an'}
+  catch(x){if(x?.code==='beschaedigt'){zustand='an';grund=ftext(x);return zeigSync()}zustand=x?.code==='revoked'||x?.code==='not_granted'?'abgemeldet':'aus'}
+  zeigSync();await sende()}
+ const kurz=e=>{const l=e?.staende||[],t=tagW(l,'');return(S.filter(k=>t[k]).map(k=>N[k]+' '+g(rund(t[k]*1000))).join(', ')||(l.length?'nur Anfangsbestand':'kein Eintrag'))+(e?.notiz?', mit Bemerkung':'')};
+ const beide=e=>{const u=[...(e.k.s?.staende||[])];for(const x of e.d?.staende||[])if(!u.some(y=>kan(y)===kan(x)))u.push(x);if(u.some(x=>!x.zeit))return null;u.sort((a,b)=>a.zeit.localeCompare(b.zeit)||a.kg-b.kg);return pruef(u)?{datum:e.d?.datum||e.k.s?.datum,staende:u,notiz:[...new Set([e.k.s?.notiz,e.d?.notiz].filter(Boolean))].join('\n')}:null};
+ function zeigSync(){
+  const el=$('sync'),P=Object.entries(post()),n=P.length,k=P.filter(([,e])=>e.k),netz=navigator.onLine!==false&&zustand!=='aus';
+  if(!ok){el.hidden=true;return}
+  el.classList.toggle('offen',n>0||!netz||zustand==='abgemeldet');
+  const w='Neue Einträge warten';
+  $('synct').textContent=k.length?'Auf zwei Geräten wurde derselbe Tag geändert. Bitte wählen, was gilt.':grund?grund:zustand==='abgemeldet'&&eigen?eigen.text(n?w:''):zustand==='abgemeldet'?(n?w+' auf diesem Gerät. ':'')+'Zum Abgleichen bitte mit Internet bei Claude anmelden und die Seite neu öffnen.':laeuft||zustand==='prueft'?'Wird abgeglichen …':!netz?(n?`Kein Internet. ${w} auf diesem Gerät.`:'Kein Internet. Du kannst weiter eintragen.'):n?w+' auf den Abgleich.':zeit?`Abgeglichen ${new Date(zeit).toDateString()===new Date().toDateString()?'um':'am '+new Date(zeit).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' um'} ${new Date(zeit).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr`:'Wird verbunden …';
+  $('syncb').hidden=k.length>0;const vb=eigen&&zustand==='abgemeldet';$('syncb').textContent=vb?'Verbinden':'Abgleichen';$('syncb').disabled=!vb&&(laeuft||zustand==='prueft'||!echt);if(eigen)$('syncv').hidden=vb;
+  $('syncw').innerHTML=k.map(([p,e])=>`<div><b>${esc(D(teile(p)[1]).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit'}))}</b><button data-p="${esc(p)}" data-w="hier">Dieses Gerät<small>${esc(kurz(e.d))}</small></button><button data-p="${esc(p)}" data-w="dort">Anderes Gerät<small>${esc(kurz(e.k.s))}</small></button>${beide(e)?`<button data-p="${esc(p)}" data-w="beide">Beides zusammen<small>${esc(kurz(beide(e)))}</small></button>`:''}</div>`).join('')}
+ $('syncb').onclick=()=>eigen&&zustand==='abgemeldet'?eigen.maske():abgleich();if(eigen)$('syncv').onclick=eigen.maske;
+ $('syncw').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;const o=post(),p=b.dataset.p,e=o[p];if(!e?.k)return;const[c,id]=teile(p),l=lager(c);
+  if(b.dataset.w==='dort'){if(e.k.s)l.d[id]=e.k.s;else delete l.d[id];schreib('btb-c-'+c,l);delete o[p]}
+  else{if(b.dataset.w==='beide')e.d=beide(e);e.b=e.k.s;e.s=[];e.n++;delete e.k}
+  schreib('btb-post',o);korr=del=wahl=null;gib(c);zeig(true);zeigSync();sende()};
+ addEventListener('online',()=>{if(zustand==='aus')zustand='start';for(const a of abos)if(echt&&!a.an)hoer(a);zeigSync();sende()});addEventListener('offline',()=>zeigSync());
+ addEventListener('storage',ev=>{if(ev.key?.startsWith('btb-c-')||ev.key==='btb-post'){gib();zeigSync()}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)sende()});
+ setInterval(()=>{if(!document.hidden&&navigator.onLine!==false){for(const a of abos)if(echt&&!a.an&&zustand!=='abgemeldet')hoer(a);sende()}},30000);
+ return{ok,zeigSync,
+  bekannt:()=>!!Object.keys(lager('tage').q).length,
+  verbinde(x){echt=x;if(x)zustand='start';if(x)for(const a of abos)hoer(a);else zustand='abgemeldet';zeigSync();sende()},
+  db:{collection:c=>frage({c,w:[]}),doc:p=>({set:d=>merke(p,JSON.parse(JSON.stringify(d))),delete:()=>merke(p,null)})}}
+})();
+function start(d){
+ setInterval(()=>{if(!document.hidden){mitgehen();strom()}},30000);
+ if(d?.entw)entw={...entw,...d.entw};if(d?.tag)tag=d.tag;
+ if(d?.gas)G.v=d.gas;G.zeig(true);if(d?.kon)K.v=d.kon;K.zeig(true);if(d?.std)B.v=d.std;B.zeig(true);seite();
+ const alt=d;geh(d?.folgt===false?tag:heute());if(alt?.tag===tag&&(alt.korr!=null||alt.neu)){korr=alt.korr??null;neu=!!alt.neu;if(korr!=null&&entw[tag]?.name)wahl='andere';merken();zeig(true)}reiter(d?.tab||tab);
+ const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
+ const alle=()=>{abo();abo(String(heute().slice(0,4)-1));abo(String(+heute().slice(0,4)+1));zeig();G.abo();K.abo();B.abo();stromAbo();eisenAbo()};
+ const da=Off.ok&&(Off.bekannt()||!!window.eigen);window.eigen?.start(Off.verbinde);if(da){db=Off.db;alle()}Off.zeigSync();
+ use('db').then(x=>{
+  if(!da){db=x&&Off.ok?Off.db:x;tot=!x;if(x)alle();else{zeig();G.zu();K.zu();B.zu();preise=[];strom()}}
+  if(Off.ok)Off.verbinde(x)});
+ use('downloads').then(dl=>{if(!dl)return;$('csv').hidden=false;$('csv').onclick=async()=>{
+  const q=s=>`"${(/^[=+\-@\t]/.test(s)?"'":'')+s.replace(/"/g,'""')}"`,y=jahr(),t=J().t;
+  const zs=S.slice(0,3),A=[...new Set(Object.values(t).flatMap(e=>Object.keys(e.nam)))].sort((a,b)=>a.localeCompare(b,'de'));
+  const z=Object.keys(t).filter(k=>t[k].n||t[k].notiz).sort().map(k=>{const e=t[k];return[k.split('-').reverse().join('.'),...zs.map(s=>ein(e[s])),...A.map(n=>ein(e.nam[n]??0)),ein(summe(e)),q(e.notiz)].join(';')});
+  try{await dl.save({filename:`Betriebstagebuch_${y}.csv`,data:'\ufeff'+[['Datum',...zs.map(k=>N[k]+' (t)'),...A.map(n=>q(n+' (t)')),'Summe (t)','Bemerkung'].join(';'),...z].join('\r\n')})}catch{}}});
+}
+const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
